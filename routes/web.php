@@ -1,0 +1,564 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\UserController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\PatientController;
+use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\NurseController;
+use App\Http\Controllers\PatientRecordController;
+use App\Http\Controllers\DoctorController;
+use App\Http\Controllers\Cashier\LabCashierController;
+use App\Http\Controllers\PatientLabController;
+use App\Http\Controllers\Laboratorist\LabController;
+use App\Http\Controllers\Doctor\DoctorLabController;
+use App\Http\Controllers\PatientVisitController;
+use App\Http\Controllers\Doctor\EncounterController;
+use App\Http\Controllers\Doctor\OrderSheetController;
+use App\Http\Controllers\Doctor\DoctorHistoryController;
+use App\Http\Controllers\Doctor\DiagnosisController;
+use App\Http\Controllers\Doctor\LabRequestController;
+
+
+
+
+
+
+/*
+|--------------------------------------------------------------------------
+| AUTH ROUTES
+|--------------------------------------------------------------------------
+*/
+
+Route::get('/', [UserController::class, 'login'])->name('login');
+Route::post('/login', [AuthController::class, 'loginPost'])->name('checklogin');
+Route::get('/logout', [AuthController::class, 'logout'])->name('logout');
+
+
+/*
+|--------------------------------------------------------------------------
+| PROTECTED ROUTES (LOGIN REQUIRED)
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware(['auth'])->group(function () {
+
+    /*
+    |--------------------------------------------------------------------------
+    | ADMIN DASHBOARD
+    |--------------------------------------------------------------------------
+    */
+    Route::get('/admin/dashboard', [DashboardController::class, 'adminDashboard'])
+        ->name('admin.dashboard');
+
+    /*
+    |--------------------------------------------------------------------------
+    | USER MANAGEMENT (ADMIN ONLY)
+    |--------------------------------------------------------------------------
+    */
+    Route::get('/users', [UserController::class, 'index'])->name('users.index');
+    Route::get('/users/create', [UserController::class, 'create'])->name('users.create');
+    Route::post('/users', [UserController::class, 'store'])->name('users.store');
+
+    Route::get('/users/{id}/edit', [UserController::class, 'edit'])->name('users.edit');
+    Route::put('/users/{id}', [UserController::class, 'update'])->name('users.update');
+    Route::delete('/users/{id}', [UserController::class, 'destroy'])->name('users.destroy');
+
+    Route::patch('/users/{id}/toggle-status', [UserController::class, 'toggleStatus'])
+        ->name('users.toggleStatus');
+
+    /*
+    |--------------------------------------------------------------------------
+    | SETTINGS
+    |--------------------------------------------------------------------------
+    */
+    Route::get('/settings', [SettingsController::class, 'index'])
+        ->name('settings.index');
+
+    /*
+    |--------------------------------------------------------------------------
+    | REPORTS
+    |--------------------------------------------------------------------------
+    */
+    Route::get('/reports', [ReportController::class, 'index'])
+        ->name('reports.index');
+
+    /*
+    |--------------------------------------------------------------------------
+    | RECEPTION
+    |--------------------------------------------------------------------------
+    */
+    Route::get('/cashier/dashboard', [DashboardController::class, 'cashierDashboard'])
+        ->name('cashier.dashboard');
+
+    /*
+    |--------------------------------------------------------------------------
+    | NURSE
+    |--------------------------------------------------------------------------
+    */
+    Route::get('/nurse/dashboard', [DashboardController::class, 'nurseDashboard'])
+        ->name('nurse.dashboard');
+
+    /*
+    |--------------------------------------------------------------------------
+    | DOCTOR
+    |--------------------------------------------------------------------------
+    */
+    Route::get('/doctor/dashboard', [DashboardController::class, 'doctorDashboard'])
+        ->name('doctor.dashboard');
+
+    /*
+    |--------------------------------------------------------------------------
+    | LAB
+    |--------------------------------------------------------------------------
+    */
+    Route::get('/lab/dashboard', [DashboardController::class, 'labDashboard'])
+        ->name('lab.dashboard');
+
+    /*
+    |--------------------------------------------------------------------------
+    | PHARMACY
+    |--------------------------------------------------------------------------
+    */
+    Route::get('/pharmacy/dashboard', [DashboardController::class, 'pharmacyDashboard'])
+        ->name('pharmacy.dashboard');
+
+    /*
+    |--------------------------------------------------------------------------
+    | DEFAULT DASHBOARD
+    |--------------------------------------------------------------------------
+    */
+    Route::get('/dashboard', [DashboardController::class, 'dashboard'])
+        ->name('dashboard');
+
+
+    Route::get('/patients', [PatientController::class, 'index'])->name('patients.index');
+    Route::get('/patients/create', [PatientController::class, 'create'])->name('patients.create');
+    Route::post('/patients', [PatientController::class, 'store'])->name('patients.store');
+    //show patients
+    Route::get("/patients/{id}/show", [PatientController::class, 'show'])->name('patients.show');
+    Route::get('/patients/{id}/edit', [PatientController::class, 'edit'])->name('patients.edit');
+    Route::put('/patients/{id}', [PatientController::class, 'update'])->name('patients.update');
+
+    Route::delete('/patients/{id}', [PatientController::class, 'destroy'])->name('patients.destroy');
+
+    // FIXED ROUTE (your error)
+    Route::post('/patients/{id}/discharge', [PatientController::class, 'discharge'])
+        ->name('patients.discharge');
+
+    Route::patch('/patients/{id}/status', [PatientController::class, 'updateStatus'])
+        ->name('patients.status');
+
+Route::get('/invoices/{id}/payment', [InvoiceController::class, 'payment'])
+    ->name('invoices.payment');
+
+
+
+Route::get('/invoices/{id}/payment',
+    [InvoiceController::class, 'payment'])
+    ->name('invoices.payment');
+
+Route::post('/invoices/{id}/pay', [InvoiceController::class, 'pay'])->name('invoices.pay');
+
+Route::post('/invoice/add-service',
+    [InvoiceController::class, 'addService'])
+    ->name('invoice.addService');
+Route::post('/invoices/{id}/approve', [InvoiceController::class, 'approve'])
+    ->name('invoices.approve');
+
+Route::get('/invoices/{id}', [InvoiceController::class, 'show'])
+    ->name('invoices.show');
+
+// Nurser works
+Route::prefix('nurse')->name('nurse.')->group(function () {
+//Route::get('nurse/patients', [NurseController::class, 'nursePatients'])->name('nurse.patients');
+    Route::get("/patient/{id}/show", [NurseController::class, 'show'])->name('patients.show');
+
+
+    Route::get('/patients', [NurseController::class, 'patients'])
+        ->name('patients');
+
+    Route::get('/patients/{patient}/history', [NurseController::class, 'history'])
+        ->name('patients.history');
+
+    Route::post('/patients/{patient}/nurse-store', [NurseController::class, 'store'])
+        ->name('patients.storeHistory');
+
+    Route::get('/assessment/{patient}/create', [NurseController::class, 'create'])
+        ->name('assessment.create');
+
+    Route::post('/assessment/{patient}', [NurseController::class, 'store'])
+        ->name('assessment.store');
+
+});
+
+
+Route::prefix('2')->name('doctor.')->group(function () {
+
+    Route::get('/patients', [DoctorController::class, 'patients'])
+        ->name('patients.index');
+
+    Route::get('/patients/{patient}/history', [DoctorController::class, 'history'])
+        ->name('patients.history');
+
+    Route::post('/patients/{patient}/doctor-store', [DoctorController::class, 'store'])
+        ->name('patients.storeHistory');
+});
+
+
+Route::prefix('patients/{patient}')->group(function () {
+
+    // history list
+    Route::get('/records', [PatientRecordController::class, 'index'])
+        ->name('patient.records.index');
+
+    // create record (nurse)
+    Route::get('/records/create', [PatientRecordController::class, 'create'])
+        ->name('patient.records.create');
+
+    // store record
+    Route::post('/records', [PatientRecordController::class, 'store'])
+        ->name('patient.records.store');
+});
+// show single record
+Route::get('/records/{record}', [PatientRecordController::class, 'show'])
+    ->name('patient.records.show');
+
+// =========================
+// SEND TO DOCTOR (FIXED)
+// =========================
+Route::post('/patients/{patient}/send-to-doctor', [NurseController::class, 'sendToDoctor'])
+    ->name('nurse.sendToDoctor');
+
+
+    Route::prefix('doctor')->group(function () {
+
+            Route::get('/patients',
+                [DoctorController::class, 'patients'])
+                ->name('doctor.patients');
+
+            Route::get('/patients/{patient}/history',
+                [DoctorController::class, 'history'])
+                ->name('doctor.history');
+
+            Route::get('/records/{record}/diagnosis',
+                [DoctorController::class, 'createDiagnosis'])
+                ->name('doctor.diagnosis.create');
+
+            Route::post('/records/{record}/diagnosis',
+                [DoctorController::class, 'storeDiagnosis'])
+                ->name('doctor.diagnosis.store');
+
+
+
+        Route::post('/patients/{patient}/lab/store',
+            [DoctorController::class, 'storeLabRequest'])
+            ->name('doctor.lab.store');
+
+        });
+
+
+    Route::prefix('cashier')
+        ->name('cashier.')
+        ->group(function () {
+
+            Route::get(
+                '/lab-orders',
+                [LabCashierController::class,'index']
+            )->name('lab.index');
+
+            Route::post(
+                '/lab-orders/{labRequest}/pay',
+                [LabCashierController::class,'pay']
+            )->name('lab.pay');
+            Route::get(
+                '/lab/{labRequest}/receipt',
+                [LabCashierController::class,'receipt']
+            )
+                ->name('lab.receipt');
+        });
+
+
+
+
+});
+Route::get(
+    '/patients/{patient}/laboratory-history',
+    [PatientLabController::class,'history']
+)->name('patients.lab.history');
+
+
+Route::prefix('laboratorist')
+    ->name('laboratorist.')
+    ->group(function(){
+
+        Route::get(
+            '/lab',
+            [LabController::class,'index']
+        )->name('lab.index');
+
+        Route::get(
+            '/lab/{labRequest}',
+            [LabController::class,'show']
+        )->name('lab.show');
+
+        Route::post(
+            '/lab/{labRequest}/save',
+            [LabController::class,'saveResults']
+        )->name('lab.save');
+
+    });
+
+
+Route::prefix('doctor')
+    ->name('doctor.')
+    ->group(function(){
+
+        Route::get(
+            '/lab/results',
+            [DoctorLabController::class,'results']
+        )->name('lab.results');
+
+        Route::get(
+            '/lab/results/{labRequest}',
+            [DoctorLabController::class,'showResult']
+        )->name('lab.result.show');
+
+    });
+
+
+Route::prefix('doctor')
+    ->name('doctor.')
+    ->group(function(){
+
+        Route::get(
+            '/visits',
+            [PatientVisitController::class,'index']
+        )->name('visits.index');
+
+        Route::get(
+            '/visits/create',
+            [PatientVisitController::class,'create']
+        )->name('visits.create');
+
+        Route::post(
+            '/visits/store',
+            [PatientVisitController::class,'store']
+        )->name('visits.store');
+
+        Route::get(
+            '/visits/{visit}',
+            [PatientVisitController::class,'show']
+        )->name('visits.show');
+
+        Route::get(
+            '/visits/{id}/edit',
+            [PatientVisitController::class,'edit']
+        )->name('visits.edit');
+
+        Route::put(
+            '/visits/{visit}/update',
+            [PatientVisitController::class,'update']
+        )->name('visits.update');
+
+        Route::delete(
+            '/visits/{visit}/delete',
+            [PatientVisitController::class,'destroy']
+        )->name('visits.destroy');
+
+        Route::get(
+
+            '/patients/{patient}/encounter/create',
+
+            [EncounterController::class,'create']
+
+        )->name('encounter.create');
+
+        Route::post(
+
+            '/patients/{patient}/encounter',
+
+            [EncounterController::class,'store']
+
+        )->name('encounter.store');
+
+    });
+
+Route::prefix('doctor')
+    ->name('doctor.')
+    ->group(function(){
+
+        Route::get(
+            '/orders',
+            [OrderSheetController::class,'index']
+        )->name('orders.index');
+
+        Route::get(
+            '/orders/create',
+            [OrderSheetController::class,'create']
+        )->name('orders.create');
+
+        Route::post(
+            '/orders/store',
+            [OrderSheetController::class,'store']
+        )->name('orders.store');
+
+        Route::get(
+            '/orders/{order}',
+            [OrderSheetController::class,'show']
+        )->name('orders.show');
+        Route::get(
+            '/encounters/create',
+            [EncounterController::class,'create']
+        )->name(
+            'encounters.create'
+        );
+
+        Route::post(
+            '/encounters/store',
+            [EncounterController::class,'store']
+        )->name(
+            'encounters.store'
+        );
+
+        Route::get(
+            '/history/{encounter}/create',
+            [EncounterController::class,'createHistory']
+        )->name(
+            'history.create'
+        );
+
+        Route::post(
+            '/history/{encounter}/save',
+            [EncounterController::class,'saveHistory']
+        )->name(
+            'history.save'
+        );
+
+        Route::get(
+            '/encounters/{encounter}',
+            [EncounterController::class,'show']
+        )->name(
+            'encounters.show'
+        );
+
+    });
+Route::get(
+
+    '/history/{encounter}',
+
+    [DoctorHistoryController::class,'create']
+
+)->name(
+    'doctor.history.create'
+);
+
+Route::post(
+
+    '/history/{encounter}',
+
+    [DoctorHistoryController::class,'store']
+
+)->name(
+    'doctor.history.store'
+);
+
+Route::get(
+
+    '/diagnosis/{encounter}',
+
+    [DiagnosisController::class,'create']
+
+)->name(
+    'doctor.diagnosis.create'
+);
+
+Route::post(
+
+    '/diagnosis/{encounter}',
+
+    [DiagnosisController::class,'store'
+
+    ])->name(
+    'doctor.diagnosis.store'
+);
+
+Route::get(
+    '/orders',
+    [OrderSheetController::class,'index']
+)->name('doctor.orders.index');
+
+Route::get(
+    '/orders/create/{encounter}',
+    [OrderSheetController::class,'create']
+)->name('doctor.orders.create');
+
+Route::post(
+    '/orders/store/{encounter}',
+    [OrderSheetController::class,'store']
+)->name('doctor.orders.store');
+
+Route::get(
+    '/orders/{order}',
+    [OrderSheetController::class,'show']
+)->name('doctor.orders.show');
+
+
+Route::prefix('doctor')->group(function () {
+
+    Route::get(
+        '/lab/create/{encounter}',
+        [LabRequestController::class,'create']
+    )->name('doctor.lab.create');
+
+    Route::post(
+        '/lab/store/{encounter}',
+        [LabRequestController::class,'store']
+    )->name('doctor.lab.store');
+
+});
+
+Route::post(
+    '/lab/store/{encounter}',
+    [LabRequestController::class,'store']
+)->name('doctor.lab.store');
+
+Route::get(
+    '/lab',
+    [LabRequestController::class,'index']
+)->name('doctor.lab.index');
+
+Route::get(
+    '/lab/{labRequest}',
+    [LabRequestController::class,'show']
+)->name('doctor.lab.show');
+
+
+Route::prefix('doctor')
+    ->name('doctor.')
+    ->group(function(){
+
+        Route::get(
+            '/lab',
+            [LabRequestController::class,'index']
+        )->name('lab.index');
+
+        Route::get(
+            '/lab/create/{encounter}',
+            [LabRequestController::class,'create']
+        )->name('lab.create');
+
+        Route::post(
+            '/lab/store/{encounter}',
+            [LabRequestController::class,'store']
+        )->name('lab.store');
+
+        Route::get(
+            '/lab/{labRequest}',
+            [LabRequestController::class,'show'
+            ])->name('lab.show');
+
+    });

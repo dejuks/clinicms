@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+
+class AuthController extends Controller
+{
+
+    /*
+    |--------------------------------------------------------------------------
+    | LOGIN
+    |--------------------------------------------------------------------------
+    */
+    public function loginPost(Request $request)
+    {
+        // Validate
+        $request->validate([
+            'username' => 'required',
+            'password' => 'required',
+        ]);
+
+        $credentials = $request->only('username', 'password');
+
+        if (Auth::attempt($credentials)) {
+
+            $request->session()->regenerate();
+
+            $user = auth()->user();
+
+            // Load role relationship
+            $role = $user->role->name ?? null;
+
+            // Redirect based on role
+            switch ($role) {
+
+                case 'admin':
+                    return redirect('/admin/dashboard');
+
+                case 'cashier':
+                    return redirect('/cashier/dashboard');
+
+                case 'nurse':
+                    return redirect('/nurse/dashboard');
+
+                case 'doctor':
+                    return redirect('/doctor/dashboard');
+
+                case 'laboratory':
+                    return redirect('/lab/dashboard');
+
+                case 'pharmacy':
+                    return redirect('/pharmacy/dashboard');
+
+                default:
+                    return redirect('/dashboard');
+            }
+        }
+
+        return back()->withErrors([
+            'username' => 'Invalid username or password',
+        ])->withInput();
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | LOGOUT
+    |--------------------------------------------------------------------------
+    */
+    public function logout(Request $request)
+    {
+        Auth::logout();
+
+        $request->session()->invalidate();
+
+        $request->session()->regenerateToken();
+
+        return redirect('/');
+    }
+}
