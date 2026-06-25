@@ -4,13 +4,16 @@
 
         <div class="card shadow border-0 rounded-4">
 
-            <div class="card-header bg-white">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
 
-                <h4>
+                <h4>🧪 Laboratory Results</h4>
 
-                    🧪 Laboratory Results
-
-                </h4>
+                <input
+                    type="text"
+                    id="searchInput"
+                    class="form-control w-25"
+                    placeholder="Search patient, test, date..."
+                >
 
             </div>
 
@@ -18,24 +21,16 @@
 
                 <div class="table-responsive">
 
-                    <table class="table table-hover">
+                    <table class="table table-hover" id="labResultsTable">
 
                         <thead class="table-light">
-
                         <tr>
-
                             <th>Patient</th>
-
                             <th>Tests</th>
-
                             <th>Date</th>
-
                             <th>Status</th>
-
                             <th>Action</th>
-
                         </tr>
-
                         </thead>
 
                         <tbody>
@@ -45,59 +40,33 @@
                             <tr>
 
                                 <td>
-
                                     {{ $request->patient->first_name }}
-
                                     {{ $request->patient->last_name }}
-
                                 </td>
 
                                 <td>
-
                                     @foreach($request->items as $item)
-
-                                        <span
-                                            class="badge bg-light text-dark border"
-                                        >
-
-{{ $item->labTest->name }}
-
-</span>
-
+                                        <span class="badge bg-light text-dark border">
+                                            {{ $item->labTest->name }}
+                                        </span>
                                     @endforeach
-
                                 </td>
 
                                 <td>
-
                                     {{ $request->completed_at?->format('d M Y') }}
-
                                 </td>
 
                                 <td>
-
-<span class="badge bg-success">
-
-Completed
-
-</span>
-
+                                    <span class="badge bg-success">
+                                        Completed
+                                    </span>
                                 </td>
 
                                 <td>
-
-                                    <a
-                                        href="{{ route(
-'doctor.lab.result.show',
-$request->id
-) }}"
-                                        class="btn btn-primary btn-sm"
-                                    >
-
+                                    <a href="{{ route('doctor.lab.result.show', $request->id) }}"
+                                       class="btn btn-primary btn-sm">
                                         View Result
-
                                     </a>
-
                                 </td>
 
                             </tr>
@@ -105,13 +74,9 @@ $request->id
                         @empty
 
                             <tr>
-
                                 <td colspan="5">
-
                                     No completed laboratory results.
-
                                 </td>
-
                             </tr>
 
                         @endforelse
@@ -129,5 +94,26 @@ $request->id
         </div>
 
     </div>
+
+    <script>
+        document.getElementById('searchInput').addEventListener('keyup', function () {
+
+            let filter = this.value.toLowerCase();
+            let rows = document.querySelectorAll('#labResultsTable tbody tr');
+
+            rows.forEach(function(row) {
+
+                let text = row.textContent.toLowerCase();
+
+                if (text.indexOf(filter) > -1) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+
+            });
+
+        });
+    </script>
 
 </x-layout>

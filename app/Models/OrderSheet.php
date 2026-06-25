@@ -6,14 +6,23 @@ use Illuminate\Database\Eloquent\Model;
 
 class OrderSheet extends Model
 {
-    protected $fillable=[
+    protected $fillable = [
 
         'encounter_id',
         'doctor_id',
         'nurse_id',
         'order_date',
-        'order_text'
+        'order_text',
 
+        'amount',
+        'balance',
+        'paid_amount',
+        'payment_status',
+
+        'status',          // MUST EXIST
+
+        'completed_by',
+        'completed_at'
     ];
 
     public function encounter()

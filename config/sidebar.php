@@ -21,9 +21,19 @@ return [
                 'route' => 'patients.index',
             ],
             [
-                'label' => 'Settings',
-                'icon' => 'fa fa-cog',
-                'route' => 'settings.index',
+                'label' => 'Categories',
+                'icon' => 'fa fa-sitemap',
+                'route' => 'lab-categories.index',
+            ],
+            [
+                'label' => 'Services',
+                'icon' => 'fa fa-gears',
+                'route' => 'services.index',
+            ],
+            [
+                'label' => 'Configure',
+                'icon' => 'fa fa-money',
+                'route' => 'lab-tests.index',
             ],
         ],
     ],
@@ -47,9 +57,14 @@ return [
                 'route' => 'doctor.lab.results',
             ],
             [
-                'label' => 'Orders Sheet',
-                'icon' => 'fa fa-commenting-o',
+                'label' => 'Order Sheets',
+                'icon' => 'fa fa-file-text-o',
                 'route' => 'doctor.orders.index',
+            ],
+            [
+                'label' => 'Report',
+                'icon' => 'fa fa-file-text-o',
+                'route' => 'reports',
             ],
         ],
     ],
@@ -66,6 +81,11 @@ return [
                 'label' => 'Patients',
                 'icon' => 'fa fa-bed',
                 'route' => 'nurse.patients',
+            ],
+            [
+                'label' => 'Ordersheet',
+                'icon' => 'fa fa-clipboard',
+                'route' => 'nurse.orders.index',
             ],
             //patient.records.index
         ],
@@ -89,6 +109,12 @@ return [
                 'icon' => 'fa fa-money',
                 'route' => 'cashier.lab.index',
             ],
+
+            [
+                'label' => 'Order Sheets',
+                'icon' => 'fa fa-file-text-o',
+                'route' => 'cashier.orders.index',
+            ],
         ],
     ],
 
@@ -104,6 +130,11 @@ return [
                 'label' => 'Patients',
                 'icon' => 'fa fa-flask',
                 'route' => 'laboratorist.lab.index',
+            ],
+            [
+                'label' => 'Order Sheets',
+                'icon' => 'fa fa-file-text-o',
+                'route' => 'laboratorist.orders.index',
             ],
         ],
     ],
@@ -124,14 +155,4 @@ return [
         ],
     ],
 
-    'common' => [
-        'title' => 'REPORTS',
-        'items' => [
-            [
-                'label' => 'Reports',
-                'icon' => 'fa fa-bar-chart',
-                'route' => 'reports.index',
-            ],
-        ],
-    ],
 ];

@@ -21,4 +21,5 @@ class Diagnosis extends Model
             Encounter::class
         );
     }
+
 }

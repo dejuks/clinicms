@@ -14,6 +14,19 @@
     <script src="{{asset('assets/js/html5shiv.min.js')}}"></script>
     <script src="{{asset('assets/js/respond.min.js')}}"></script>
     <![endif]-->
+    <style>
+        .notification-item.unread {
+            background-color: #e8f1ff;   /* light blue highlight */
+            font-weight: 600;
+            border-left: 4px solid #0d6efd;
+        }
+
+        .notification-item.read {
+            background-color: #ffffff;
+            opacity: 0.65;
+            font-weight: 400;
+        }
+    </style>
 </head>
 
 <body>
@@ -22,7 +35,9 @@
     @include('components.sidebar')
     <div class="page-wrapper">
         {{$slot}}
+
     </div>
+
 </div>
 <div class="sidebar-overlay" data-reff=""></div>
 <script src="{{asset('assets/js/jquery-3.2.1.min.js')}}"></script>

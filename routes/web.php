@@ -21,6 +21,14 @@ use App\Http\Controllers\Doctor\OrderSheetController;
 use App\Http\Controllers\Doctor\DoctorHistoryController;
 use App\Http\Controllers\Doctor\DiagnosisController;
 use App\Http\Controllers\Doctor\LabRequestController;
+use App\Http\Controllers\Nurse\NurseOrderController;
+use App\Http\Controllers\LabCategoryController;
+use App\Http\Controllers\ServiceController;
+use App\Http\Controllers\LabTestController;
+use App\Http\Controllers\NotificationController;
+
+
+
 
 
 
@@ -33,7 +41,8 @@ use App\Http\Controllers\Doctor\LabRequestController;
 |--------------------------------------------------------------------------
 */
 
-Route::get('/', [UserController::class, 'login'])->name('login');
+Route::get('/', [UserController::class, 'welcome'])->name('welcome');
+Route::get('/login', [UserController::class, 'login'])->name('login');
 Route::post('/login', [AuthController::class, 'loginPost'])->name('checklogin');
 Route::get('/logout', [AuthController::class, 'logout'])->name('logout');
 
@@ -46,6 +55,184 @@ Route::get('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::middleware(['auth'])->group(function () {
 
+
+
+    Route::get('/notifications', [NotificationController::class, 'index'])
+        ->name('notifications.index');
+
+    Route::get('/notifications/read/{id}', [NotificationController::class, 'markRead'])
+        ->name('notifications.read');
+
+    // FREE ACTIVATION
+    Route::get(
+        '/patients/activate/{id}',
+        [PatientController::class,'showActivationForm']
+    )->name('patients.activate.form');
+
+    Route::post(
+        '/patients/activate/{id}',
+        [PatientController::class,'activatePatient']
+    )->name('patients.activate.submit');
+
+
+// ACTIVATION HISTORY
+    Route::get(
+        '/patients/{id}/history',
+        [PatientController::class,'activationHistory']
+    )->name('patients.history');
+
+
+// REACTIVATION FORM (GET)
+    Route::get(
+        '/patients/reactivate/form/{id}',
+        [PatientController::class,'showReactivationForm']
+    )->name('patients.reactivate.form');
+
+
+// REACTIVATION SUBMIT (POST)
+    Route::post(
+        '/patients/reactivate/submit/{id}',
+        [PatientController::class,'reactivatePatient']
+    )->name('patients.reactivate.submit');
+    Route::prefix('admin/lab-tests')
+        ->middleware(['auth'])
+        ->group(function () {
+
+            Route::get(
+                '/',
+                [LabTestController::class, 'index']
+            )->name('lab-tests.index');
+
+            Route::get(
+                '/create',
+                [LabTestController::class, 'create']
+            )->name('lab-tests.create');
+
+            Route::post(
+                '/store',
+                [LabTestController::class, 'store']
+            )->name('lab-tests.store');
+
+            Route::get(
+                '/edit/{id}',
+                [LabTestController::class, 'edit']
+            )->name('lab-tests.edit');
+
+            Route::put(
+                '/update/{id}',
+                [LabTestController::class, 'update']
+            )->name('lab-tests.update');
+
+            Route::delete(
+                '/delete/{id}',
+                [LabTestController::class, 'destroy']
+            )->name('lab-tests.destroy');
+        });
+
+
+    Route::prefix('admin/services')
+        ->middleware(['auth'])
+        ->group(function () {
+
+            Route::get(
+                '/',
+                [ServiceController::class, 'index']
+            )->name('services.index');
+
+            Route::get(
+                '/create',
+                [ServiceController::class, 'create']
+            )->name('services.create');
+
+            Route::post(
+                '/store',
+                [ServiceController::class, 'store']
+            )->name('services.store');
+
+            Route::get(
+                '/edit/{id}',
+                [ServiceController::class, 'edit']
+            )->name('services.edit');
+
+            Route::put(
+                '/update/{id}',
+                [ServiceController::class, 'update']
+            )->name('services.update');
+
+            Route::delete(
+                '/delete/{id}',
+                [ServiceController::class, 'destroy']
+            )->name('services.destroy');
+        });
+
+    Route::prefix('admin/lab-categories')
+        ->middleware(['auth'])
+        ->group(function () {
+
+            // LIST PAGE
+            Route::get(
+                '/',
+                [LabCategoryController::class, 'index']
+            )->name('lab-categories.index');
+
+
+            // CREATE FORM
+            Route::get(
+                '/create',
+                [LabCategoryController::class, 'create']
+            )->name('lab-categories.create');
+
+
+            // STORE NEW DATA
+            Route::post(
+                '/store',
+                [LabCategoryController::class, 'store']
+            )->name('lab-categories.store');
+
+
+            // SHOW SINGLE RECORD (optional)
+            Route::get(
+                '/show/{id}',
+                [LabCategoryController::class, 'show']
+            )->name('lab-categories.show');
+
+
+            // EDIT FORM
+            Route::get(
+                '/edit/{id}',
+                [LabCategoryController::class, 'edit']
+            )->name('lab-categories.edit');
+
+
+            // UPDATE RECORD
+            Route::put(
+                '/update/{id}',
+                [LabCategoryController::class, 'update']
+            )->name('lab-categories.update');
+
+
+            // DELETE RECORD
+            Route::delete(
+                '/delete/{id}',
+                [LabCategoryController::class, 'destroy']
+            )->name('lab-categories.destroy');
+
+        });
+
+    Route::get(
+        '/profile',
+        [UserController::class, 'profile']
+    )->name('profile');
+
+    Route::get(
+        '/profile/edit',
+        [UserController::class, 'editProfile']
+    )->name('profile.edit');
+
+    Route::put(
+        '/profile/update',
+        [UserController::class, 'updateProfile']
+    )->name('profile.update');
     /*
     |--------------------------------------------------------------------------
     | ADMIN DASHBOARD
@@ -181,8 +368,10 @@ Route::prefix('nurse')->name('nurse.')->group(function () {
     Route::get('/patients', [NurseController::class, 'patients'])
         ->name('patients');
 
-    Route::get('/patients/{patient}/history', [NurseController::class, 'history'])
-        ->name('patients.history');
+    Route::get(
+        '/patients/{id}/history',
+        [PatientController::class,'activationHistory']
+    )->name('patients.history');
 
     Route::post('/patients/{patient}/nurse-store', [NurseController::class, 'store'])
         ->name('patients.storeHistory');
@@ -235,7 +424,10 @@ Route::post('/patients/{patient}/send-to-doctor', [NurseController::class, 'send
 
 
     Route::prefix('doctor')->group(function () {
-
+        Route::get(
+            '/reports',
+            [DashboardController::class, 'doctorReport']
+        )->name('reports');
             Route::get('/patients',
                 [DoctorController::class, 'patients'])
                 ->name('doctor.patients');
@@ -250,13 +442,7 @@ Route::post('/patients/{patient}/send-to-doctor', [NurseController::class, 'send
 
             Route::post('/records/{record}/diagnosis',
                 [DoctorController::class, 'storeDiagnosis'])
-                ->name('doctor.diagnosis.store');
-
-
-
-        Route::post('/patients/{patient}/lab/store',
-            [DoctorController::class, 'storeLabRequest'])
-            ->name('doctor.lab.store');
+                ->name('diagnosis.store');
 
         });
 
@@ -396,15 +582,11 @@ Route::prefix('doctor')
             [OrderSheetController::class,'index']
         )->name('orders.index');
 
-        Route::get(
-            '/orders/create',
-            [OrderSheetController::class,'create']
-        )->name('orders.create');
+//        Route::get(
+//            '/orders/create',
+//            [OrderSheetController::class,'create']
+//        )->name('orders.create');
 
-        Route::post(
-            '/orders/store',
-            [OrderSheetController::class,'store']
-        )->name('orders.store');
 
         Route::get(
             '/orders/{order}',
@@ -507,12 +689,72 @@ Route::get(
 )->name('doctor.orders.show');
 
 
+
+Route::get(
+    '/doctor/orders',
+    [OrderSheetController::class, 'index']
+)->name('doctor.orders.index');
+
+
+
+// Nurse work on orders
+Route::prefix('nurse')
+    ->middleware(['auth'])
+    ->group(function () {
+
+        Route::get(
+            '/orders',
+            [NurseOrderController::class, 'index']
+        )->name('nurse.orders.index');
+
+
+        Route::get(
+            '/orders/{id}',
+            [NurseOrderController::class, 'show']
+        )->name('nurse.orders.show');
+
+
+        Route::post(
+            '/orders/start/{id}',
+            [NurseOrderController::class, 'start']
+        )->name('nurse.orders.start');
+
+
+        Route::post(
+            '/orders/complete/{id}',
+            [NurseOrderController::class, 'complete']
+        )->name('nurse.orders.complete');
+
+    });
+
+
+
+
+Route::get(
+    '/cashier/orders',
+    [OrderSheetController::class, 'cashierOrderlist']
+)->name('cashier.orders.index');
+
+Route::get(
+    '/cashier/orders/{id}',
+    [OrderSheetController::class, 'cashierOrdershow']
+)->name('cashier.orders.show');
+
+Route::post(
+    '/orders/{order}/payment',
+    [OrderSheetController::class, 'payment']
+)->name('orders.payment');
+
+
+
+
+Route::get(
+    '/laboratory/orders',
+    [OrderSheetController::class, 'index']
+)->name('laboratorist.orders.index');
 Route::prefix('doctor')->group(function () {
 
-    Route::get(
-        '/lab/create/{encounter}',
-        [LabRequestController::class,'create']
-    )->name('doctor.lab.create');
+
 
     Route::post(
         '/lab/store/{encounter}',

@@ -141,23 +141,24 @@
                         <li>{{ $error }}</li>
 
                     @endforeach
-
                 </ul>
 
             </div>
-
         @endif
 
         <form
             method="POST"
-            action="{{ route(
-                'doctor.lab.store',
-                $encounter->id
-            ) }}"
+            action="{{ route('doctor.lab.store', $encounter->id) }}"
         >
-
             @csrf
 
+            <input
+                type="hidden"
+                name="encounter_id"
+                value="{{ $encounter->id }}"
+            >
+
+            @csrf
             <div class="row g-4">
 
                 @foreach($categories as $category)

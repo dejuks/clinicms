@@ -9,25 +9,127 @@ use App\Models\LabTest;
 use App\Models\Patient;
 use App\Models\LabRequestItem;
 use App\Models\PatientRecord;
+use App\Models\PatientActivation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Helpers\NotificationHelper;
 
 class DoctorController extends Controller
 {
-
-    // ======================================================
-    // DOCTOR PATIENT LIST
-    // ======================================================
-
-    public function patients()
+    /*
+    |--------------------------------------------------------------------------
+    | DOCTOR PATIENT LIST
+    |--------------------------------------------------------------------------
+    */
+    public function patients(Request $request)
     {
+        $patients = Patient::with([
+            'records.user',
+            'encounters.diagnoses',
+            'latestActivation'
+        ])
 
-        $patients = Patient::whereHas('records')
-            ->with(['records' => function ($q) {
-                $q->latest();
-            }])
-            ->latest()
-            ->paginate(10);
+            /*
+            |--------------------------------------------------------------------------
+            | Search
+            |--------------------------------------------------------------------------
+            */
+            ->when($request->search, function ($query) use ($request) {
+
+                $query->where(function ($q) use ($request) {
+
+                    $q->where(
+                        'first_name',
+                        'like',
+                        '%' . $request->search . '%'
+                    )
+                        ->orWhere(
+                            'last_name',
+                            'like',
+                            '%' . $request->search . '%'
+                        )
+                        ->orWhere(
+                            'patient_code',
+                            'like',
+                            '%' . $request->search . '%'
+                        );
+
+                });
+
+            })
+
+            /*
+            |--------------------------------------------------------------------------
+            | Gender Filter
+            |--------------------------------------------------------------------------
+            */
+            ->when($request->gender, function ($query) use ($request) {
+
+                $query->where(
+                    'gender',
+                    $request->gender
+                );
+
+            })
+
+            /*
+            |--------------------------------------------------------------------------
+            | Join Activation Table
+            |--------------------------------------------------------------------------
+            */
+            ->leftJoin(
+                'patient_activations',
+                'patients.id',
+                '=',
+                'patient_activations.patient_id'
+            )
+
+            ->select('patients.*')
+
+            ->orderByRaw("
+    CASE
+        WHEN patient_activations.activation_type = 'registration' THEN 0
+        WHEN patient_activations.status = 'waiting' THEN 1
+        WHEN patient_activations.status = 'nurse_done' THEN 2
+        ELSE 3
+    END
+")
+
+            /*
+            |--------------------------------------------------------------------------
+            | newest registered first
+            |--------------------------------------------------------------------------
+            */
+            ->orderByRaw("
+    CASE
+        WHEN patient_activations.activation_type = 'registration'
+        THEN patients.created_at
+    END DESC
+")
+
+            /*
+            |--------------------------------------------------------------------------
+            | activated queue after registration
+            |--------------------------------------------------------------------------
+            */
+            ->orderBy(
+                'patient_activations.queue_number',
+                'asc'
+            )
+
+            /*
+            |--------------------------------------------------------------------------
+            | Latest normal patients after queue sorting
+            |--------------------------------------------------------------------------
+            */
+            ->orderBy(
+                'patients.created_at',
+                'asc'
+            )
+
+            ->paginate(15)
+
+            ->withQueryString();
 
         return view(
             'doctor.patients.index',
@@ -35,161 +137,101 @@ class DoctorController extends Controller
         );
     }
 
-    // ======================================================
-    // FULL HISTORY
-    // ======================================================
 
-
-
+    /*
+    |--------------------------------------------------------------------------
+    | FULL HISTORY
+    |--------------------------------------------------------------------------
+    */
     public function history(
         Request $request,
                 $patientId
     )
     {
-        $patient =
-            Patient::findOrFail(
-                $patientId
-            );
+        $patient = Patient::findOrFail($patientId);
 
-        $search =
-            $request->search;
-
-        /*
-        |--------------------------------------------------------------------------
-        | ORIGINAL HISTORY DATA
-        |--------------------------------------------------------------------------
-        */
+        $patientRecords = PatientRecord::with('user')
+            ->where('patient_id', $patientId)
+            ->latest()
+            ->paginate(10, ['*'], 'records_page');
 
         $records = Encounter::with([
-
             'doctor',
             'history',
-            'examination',
             'diagnoses',
             'orderSheets',
+            'labRequests',
+            'labRequests.items',
             'labRequests.items.labTest',
-            'labRequests.results.labRequestItem.labTest'
-
+            'labRequests.results',
+            'labRequests.results.labRequestItem',
+            'labRequests.results.labRequestItem.labTest',
         ])
-            ->where(
-                'patient_id',
-                $patientId
-            )
+            ->where('patient_id', $patientId)
             ->latest()
             ->get();
 
-
-        /*
-        |--------------------------------------------------------------------------
-        | PAGINATED LAB RESULTS
-        |--------------------------------------------------------------------------
-        */
-
-        $labRequests =
-            LabRequest::with([
-
-                'results.labRequestItem.labTest',
-
-                'doctor',
-
-                'encounter'
-
-            ])
-
-                ->where(
-                    'patient_id',
-                    $patientId
-                )
-
-                ->when(
-
-                    $search,
-
-                    function($query)
-                    use($search){
-
-                        $query->whereHas(
-
-                            'results.labRequestItem.labTest',
-
-                            function($q)
-                            use($search){
-
-                                $q->where(
-
-                                    'name',
-
-                                    'LIKE',
-
-                                    "%{$search}%"
-
-                                );
-
-                            }
-
-                        );
-
-                    }
-
-                )
-
-                ->latest()
-
-                ->paginate(5)
-
-                ->withQueryString();
-
-
+        $labRequests = LabRequest::with([
+            'doctor',
+            'encounter',
+            'results.labRequestItem.labTest'
+        ])
+            ->where('patient_id', $patientId)
+            ->latest()
+            ->paginate(5, ['*'], 'labs_page');
 
         return view(
-
             'doctor.patients.history',
-
             compact(
-
                 'patient',
-
+                'patientRecords',
                 'records',
-
-                'labRequests',
-
-                'search'
-
+                'labRequests'
             )
-
         );
     }
-    // ======================================================
-    // DIAGNOSIS FORM
-    // ======================================================
 
-    public function createDiagnosis(PatientRecord $record)
+
+    /*
+    |--------------------------------------------------------------------------
+    | DIAGNOSIS FORM
+    |--------------------------------------------------------------------------
+    */
+    public function createDiagnosis(Encounter $record)
     {
-
         return view(
             'doctor.patients.diagnosis',
             compact('record')
         );
     }
 
-    // ======================================================
-    // SAVE DIAGNOSIS
-    // ======================================================
 
+    /*
+    |--------------------------------------------------------------------------
+    | SAVE DIAGNOSIS + REMOVE FROM QUEUE
+    |--------------------------------------------------------------------------
+    */
     public function storeDiagnosis(
-        Request       $request,
+        Request $request,
         PatientRecord $record
     )
     {
-
         $request->validate([
 
             'diagnosis' => 'required',
+
             'treatment' => 'nullable',
+
             'doctor_notes' => 'nullable',
 
         ]);
 
+
+        /*
+        |--------------------------------------------------------------------------
+        | Save doctor diagnosis
+        |--------------------------------------------------------------------------
+        */
         $record->update([
 
             'diagnosis' => $request->diagnosis,
@@ -204,6 +246,29 @@ class DoctorController extends Controller
 
         ]);
 
+
+        /*
+        |--------------------------------------------------------------------------
+        | Remove from doctor queue
+        |--------------------------------------------------------------------------
+        */
+        $activation = PatientActivation::where(
+            'patient_id',
+            $record->patient_id
+        )
+            ->latest()
+            ->first();
+
+        if ($activation) {
+
+            $activation->update([
+
+                'status' => 'doctor_done'
+
+            ]);
+        }
+
+
         return redirect()
             ->route(
                 'doctor.history',
@@ -215,9 +280,14 @@ class DoctorController extends Controller
             );
     }
 
-    public function createLabRequest(Patient $patient)
-    {
 
+    /*
+    |--------------------------------------------------------------------------
+    | CREATE LAB REQUEST
+    |--------------------------------------------------------------------------
+    */
+    public function createLabRequest(Encounter $encounter)
+    {
         $categories = LabCategory::with([
             'tests.service'
         ])
@@ -227,44 +297,107 @@ class DoctorController extends Controller
 
         return view(
             'doctor.lab.create',
-            compact('patient', 'categories')
+            compact(
+                'encounter',
+                'categories'
+            )
         );
     }
 
-    public function storeLabRequest(Request $request, Patient $patient)
+
+    /*
+    |--------------------------------------------------------------------------
+    | STORE LAB REQUEST
+    |--------------------------------------------------------------------------
+    */
+    public function storeLabRequest(
+        Request $request,
+        Encounter $encounter
+    )
     {
-        $request->validate(['tests' => 'required|array|min:1',
+        $request->validate([
+            'tests' => 'required|array|min:1',
             'tests.*' => 'exists:lab_tests,id',
-            'notes' => 'nullable|array',]);
+        ]);
+
         DB::beginTransaction();
+
         try {
-            /* |-------------------------------------------------------------------------- | Load Selected Tests + Prices |-------------------------------------------------------------------------- */
+
             $selectedTests = LabTest::with('service')
                 ->whereIn('id', $request->tests)
                 ->get();
-            /* |-------------------------------------------------------------------------- | Calculate Total |-------------------------------------------------------------------------- */
+
             $totalCost = $selectedTests->sum(function ($test) {
+
                 return $test->service->price ?? 0;
-            }); /* |-------------------------------------------------------------------------- | Create Lab Request |-------------------------------------------------------------------------- */
-            $labRequest = LabRequest::create(['patient_id' => $patient->id, 'doctor_id' => auth()->id(), 'total_cost' => $totalCost, 'status' => 'pending', 'requested_at' => now(),]); /* |-------------------------------------------------------------------------- | Create Request Items |-------------------------------------------------------------------------- */
+
+            });
+
+
+            $labRequest = LabRequest::create([
+
+                'patient_id' => $encounter->patient_id,
+
+                'doctor_id' => auth()->id(),
+
+                'total_cost' => $totalCost,
+
+                'status' => 'pending',
+
+                'requested_at' => now(),
+
+            ]);
+
+
             foreach ($selectedTests as $test) {
-                LabRequestItem::create(['lab_request_id' => $labRequest->id,
+
+                LabRequestItem::create([
+
+                    'lab_request_id' => $labRequest->id,
+
                     'lab_test_id' => $test->id,
-                    'price' => $test->service->price,
-                    'note' => $request->notes[$test->id] ?? null,]);
+
+                    'price' => $test->service->price ?? 0,
+
+                    'note' => null,
+
+                ]);
             }
+
+
             DB::commit();
+
+
+            NotificationHelper::sendToRole(
+
+                'cashier',
+
+                'New Lab Request',
+
+                'Doctor created new laboratory payment request.'
+
+            );
+
+
             return redirect()
-                ->route('doctor.history', $patient->id)
-                ->with('success', 'Laboratory request sent successfully.');
+                ->route(
+                    'doctor.history',
+                    $encounter->patient_id
+                )
+                ->with(
+                    'success',
+                    'Lab request sent successfully'
+                );
+
         } catch (\Exception $e) {
+
             DB::rollBack();
-            return back()
-                ->withInput()
-                ->with('error', $e->getMessage());
+
+            return back()->with(
+                'error',
+                $e->getMessage()
+            );
         }
     }
-
-
 }
-

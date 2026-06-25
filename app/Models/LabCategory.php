@@ -6,14 +6,20 @@ use Illuminate\Database\Eloquent\Model;
 
 class LabCategory extends Model
 {
-    //
     protected $fillable = [
+
         'name',
-        'icon'
+        'icon',
+        'description',
+        'active',
+        'sort_order'
+
     ];
 
     public function tests()
     {
-        return $this->hasMany(LabTest::class);
+        return $this->hasMany(
+            LabTest::class
+        );
     }
 }

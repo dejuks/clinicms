@@ -1,163 +1,397 @@
-{{-- resources/views/lab/dashboard.blade.php --}}
-
 <x-layout>
 
     <div class="content">
 
-        <!-- Page Header -->
-        <div class="row">
-            <div class="col-sm-8">
-                <h4 class="page-title">
+        <!-- HEADER -->
+
+        <div class="row mb-4">
+
+            <div class="col-md-8">
+
+                <h3 class="fw-bold">
+
                     Laboratory Dashboard
-                </h4>
+
+                </h3>
+
             </div>
 
-            <div class="col-sm-4 text-right">
+            <div class="col-md-4 text-end">
+
                 <h5>
+
                     Welcome,
                     {{ auth()->user()->username }}
+
                 </h5>
-            </div>
-        </div>
-
-        <!-- Dashboard Cards -->
-        <div class="row">
-
-            <!-- Total Tests -->
-            <div class="col-md-6 col-sm-6 col-lg-6 col-xl-4">
-
-                <div class="dash-widget">
-
-                    <span class="dash-widget-bg2">
-                        <i class="fa fa-flask"></i>
-                    </span>
-
-                    <div class="dash-widget-info text-right">
-
-                        <h3>320</h3>
-
-                        <span class="widget-title2">
-                            Lab Tests
-                            <i class="fa fa-check"></i>
-                        </span>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-            <!-- Pending Tests -->
-            <div class="col-md-6 col-sm-6 col-lg-6 col-xl-4">
-
-                <div class="dash-widget">
-
-                    <span class="dash-widget-bg1">
-                        <i class="fa fa-hourglass-half"></i>
-                    </span>
-
-                    <div class="dash-widget-info text-right">
-
-                        <h3>58</h3>
-
-                        <span class="widget-title1">
-                            Pending Tests
-                            <i class="fa fa-check"></i>
-                        </span>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-            <!-- Completed Tests -->
-            <div class="col-md-6 col-sm-6 col-lg-6 col-xl-4">
-
-                <div class="dash-widget">
-
-                    <span class="dash-widget-bg3">
-                        <i class="fa fa-check-circle"></i>
-                    </span>
-
-                    <div class="dash-widget-info text-right">
-
-                        <h3>262</h3>
-
-                        <span class="widget-title3">
-                            Completed Tests
-                            <i class="fa fa-check"></i>
-                        </span>
-
-                    </div>
-
-                </div>
 
             </div>
 
         </div>
 
-        <!-- Charts -->
+
+        <!-- STATISTICS CARDS -->
+
         <div class="row">
 
-            <!-- Test Trends -->
-            <div class="col-12 col-md-6 col-lg-6 col-xl-6">
+            <!-- TOTAL REQUESTS -->
 
-                <div class="card">
+            <div class="col-md-4 mb-3">
 
-                    <div class="card-body">
-
-                        <div class="chart-title">
-
-                            <h4>Test Trends</h4>
-
-                            <span class="float-right">
-                                <i class="fa fa-caret-up"></i>
-                                Increased lab activity
-                            </span>
-
-                        </div>
-
-                        <canvas id="linegraph"></canvas>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-            <!-- Test Status -->
-            <div class="col-12 col-md-6 col-lg-6 col-xl-6">
-
-                <div class="card">
+                <div class="card shadow border-0">
 
                     <div class="card-body">
 
-                        <div class="chart-title">
+                        <div class="d-flex justify-content-between">
 
-                            <h4>Test Status</h4>
+                            <div>
 
-                            <div class="float-right">
+                                <h6 class="text-muted">
+                                    Total Requests
+                                </h6>
 
-                                <ul class="chat-user-total">
-                                    <li>
-                                        <i class="fa fa-circle current-users"></i>
-                                        Completed
-                                    </li>
+                                <h2 class="fw-bold">
+                                    {{ $totalRequests }}
+                                </h2>
 
-                                    <li>
-                                        <i class="fa fa-circle old-users"></i>
-                                        Pending
-                                    </li>
-                                </ul>
+                            </div>
+
+                            <div>
+
+                                <i class="fa fa-flask fa-3x text-primary"></i>
 
                             </div>
 
                         </div>
 
-                        <canvas id="bargraph"></canvas>
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- TODAY -->
+
+            <div class="col-md-4 mb-3">
+
+                <div class="card shadow border-0">
+
+                    <div class="card-body">
+
+                        <div class="d-flex justify-content-between">
+
+                            <div>
+
+                                <h6 class="text-muted">
+                                    Today Requests
+                                </h6>
+
+                                <h2 class="fw-bold">
+
+                                    {{ $todayRequests }}
+
+                                </h2>
+
+                            </div>
+
+                            <div>
+
+                                <i class="fa fa-calendar fa-3x text-info"></i>
+
+                            </div>
+
+                        </div>
 
                     </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- PENDING -->
+
+            <div class="col-md-4 mb-3">
+
+                <div class="card shadow border-0">
+
+                    <div class="card-body">
+
+                        <div class="d-flex justify-content-between">
+
+                            <div>
+
+                                <h6 class="text-muted">
+
+                                    Pending Tests
+
+                                </h6>
+
+                                <h2 class="fw-bold">
+
+                                    {{ $pendingRequests }}
+
+                                </h2>
+
+                            </div>
+
+                            <div>
+
+                                <i class="fa fa-hourglass-half fa-3x text-warning"></i>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- COMPLETED -->
+
+            <div class="col-md-4 mb-3">
+
+                <div class="card shadow border-0">
+
+                    <div class="card-body">
+
+                        <div class="d-flex justify-content-between">
+
+                            <div>
+
+                                <h6 class="text-muted">
+
+                                    Completed Tests
+
+                                </h6>
+
+                                <h2 class="fw-bold">
+
+                                    {{ $completedRequests }}
+
+                                </h2>
+
+                            </div>
+
+                            <div>
+
+                                <i class="fa fa-check-circle fa-3x text-success"></i>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- PAID -->
+
+            <div class="col-md-4 mb-3">
+
+                <div class="card shadow border-0">
+
+                    <div class="card-body">
+
+                        <div class="d-flex justify-content-between">
+
+                            <div>
+
+                                <h6 class="text-muted">
+
+                                    Paid Requests
+
+                                </h6>
+
+                                <h2 class="fw-bold">
+
+                                    {{ $paidRequests }}
+
+                                </h2>
+
+                            </div>
+
+                            <div>
+
+                                <i class="fa fa-money fa-3x text-success"></i>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- PATIENTS -->
+
+            <div class="col-md-4 mb-3">
+
+                <div class="card shadow border-0">
+
+                    <div class="card-body">
+
+                        <div class="d-flex justify-content-between">
+
+                            <div>
+
+                                <h6 class="text-muted">
+
+                                    Registered Patients
+
+                                </h6>
+
+                                <h2 class="fw-bold">
+
+                                    {{ $totalPatients }}
+
+                                </h2>
+
+                            </div>
+
+                            <div>
+
+                                <i class="fa fa-users fa-3x text-danger"></i>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- RECENT REQUEST TABLE -->
+
+        <div class="card shadow border-0 mt-4">
+
+            <div class="card-header bg-primary text-white">
+
+                <h4 class="mb-0">
+
+                    Recent Laboratory Requests
+
+                </h4>
+
+            </div>
+
+            <div class="card-body">
+
+                <div class="table-responsive">
+
+                    <table class="table table-hover table-bordered">
+
+                        <thead class="table-light">
+
+                        <tr>
+
+                            <th>#</th>
+                            <th>Patient</th>
+                            <th>Doctor</th>
+                            <th>Total Cost</th>
+                            <th>Status</th>
+
+                        </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                        @forelse($recentRequests as $request)
+
+                            <tr>
+
+                                <td>
+
+                                    {{ $loop->iteration }}
+
+                                </td>
+
+                                <td>
+
+                                    {{ optional($request->patient)->first_name }}
+                                    {{ optional($request->patient)->last_name }}
+
+                                </td>
+
+                                <td>
+
+                                    Dr.
+                                    {{ optional($request->doctor)->first_name }}
+
+                                </td>
+
+                                <td>
+
+                                    {{ number_format($request->total_cost,2) }}
+                                    ETB
+
+                                </td>
+
+                                <td>
+
+                                    @if($request->status == 'pending')
+
+                                        <span class="badge bg-warning">
+
+                                        Pending
+
+                                    </span>
+
+                                    @elseif($request->status == 'completed')
+
+                                        <span class="badge bg-success">
+
+                                        Completed
+
+                                    </span>
+
+                                    @elseif($request->status == 'paid')
+
+                                        <span class="badge bg-info">
+
+                                        Paid
+
+                                    </span>
+
+                                    @endif
+
+                                </td>
+
+                            </tr>
+
+                        @empty
+
+                            <tr>
+
+                                <td colspan="5" class="text-center">
+
+                                    No Requests Found
+
+                                </td>
+
+                            </tr>
+
+                        @endforelse
+
+                        </tbody>
+
+                    </table>
 
                 </div>
 

@@ -27,14 +27,11 @@ class LabTest extends Model
 
     public function service()
     {
-        return $this->belongsTo(Service::class);
+        return $this->belongsTo(
+            Service::class,
+            'service_id'
+        );
     }
-
-    /*
-    |--------------------------------------------------------------------------
-    | Price Accessor
-    |--------------------------------------------------------------------------
-    */
 
     public function getPriceAttribute()
     {

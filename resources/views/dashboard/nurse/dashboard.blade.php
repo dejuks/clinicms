@@ -1,163 +1,345 @@
-{{-- resources/views/nurse/dashboard.blade.php --}}
-
 <x-layout>
 
     <div class="content">
 
-        <!-- Page Header -->
-        <div class="row">
-            <div class="col-sm-8">
-                <h4 class="page-title">
+        {{-- HEADER --}}
+        <div class="row mb-4">
+
+            <div class="col-md-8">
+
+                <h3 class="fw-bold">
                     Nurse Dashboard
-                </h4>
+                </h3>
+
             </div>
 
-            <div class="col-sm-4 text-right">
+            <div class="col-md-4 text-end">
+
                 <h5>
                     Welcome,
                     {{ auth()->user()->username }}
                 </h5>
-            </div>
-        </div>
-
-        <!-- Dashboard Cards -->
-        <div class="row">
-
-            <!-- Assigned Patients -->
-            <div class="col-md-6 col-sm-6 col-lg-6 col-xl-4">
-
-                <div class="dash-widget">
-
-                    <span class="dash-widget-bg2">
-                        <i class="fa fa-bed"></i>
-                    </span>
-
-                    <div class="dash-widget-info text-right">
-
-                        <h3>85</h3>
-
-                        <span class="widget-title2">
-                            Assigned Patients
-                            <i class="fa fa-check"></i>
-                        </span>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-            <!-- Ward Patients -->
-            <div class="col-md-6 col-sm-6 col-lg-6 col-xl-4">
-
-                <div class="dash-widget">
-
-                    <span class="dash-widget-bg1">
-                        <i class="fa fa-hospital-o"></i>
-                    </span>
-
-                    <div class="dash-widget-info text-right">
-
-                        <h3>40</h3>
-
-                        <span class="widget-title1">
-                            Ward Patients
-                            <i class="fa fa-check"></i>
-                        </span>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-            <!-- Pending Care Tasks -->
-            <div class="col-md-6 col-sm-6 col-lg-6 col-xl-4">
-
-                <div class="dash-widget">
-
-                    <span class="dash-widget-bg3">
-                        <i class="fa fa-heartbeat"></i>
-                    </span>
-
-                    <div class="dash-widget-info text-right">
-
-                        <h3>22</h3>
-
-                        <span class="widget-title3">
-                            Pending Care Tasks
-                            <i class="fa fa-check"></i>
-                        </span>
-
-                    </div>
-
-                </div>
 
             </div>
 
         </div>
 
-        <!-- Charts -->
+
+        {{-- SUMMARY CARDS --}}
         <div class="row">
 
-            <!-- Patient Monitoring -->
-            <div class="col-12 col-md-6 col-lg-6 col-xl-6">
+            {{-- TOTAL PATIENTS --}}
+            <div class="col-md-3 mb-4">
 
-                <div class="card">
+                <div class="card shadow border-0">
 
-                    <div class="card-body">
+                    <div class="card-body text-center">
 
-                        <div class="chart-title">
+                        <div class="mb-2">
 
-                            <h4>Patient Monitoring</h4>
+                            <i class="fa fa-users fa-2x text-primary"></i>
 
-                            <span class="float-right">
-                                <i class="fa fa-caret-up"></i>
-                                Stable vital records
+                        </div>
+
+                        <h2>{{ $totalPatients }}</h2>
+
+                        <small class="text-muted">
+
+                            Registered Patients
+
+                        </small>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            {{-- TODAY VISITS --}}
+            <div class="col-md-3 mb-4">
+
+                <div class="card shadow border-0">
+
+                    <div class="card-body text-center">
+
+                        <div class="mb-2">
+
+                            <i class="fa fa-bed fa-2x text-success"></i>
+
+                        </div>
+
+                        <h2>{{ $todayPatients }}</h2>
+
+                        <small class="text-muted">
+
+                            Today Visits
+
+                        </small>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            {{-- NURSE ORDERS --}}
+            <div class="col-md-3 mb-4">
+
+                <div class="card shadow border-0">
+
+                    <div class="card-body text-center">
+
+                        <div class="mb-2">
+
+                            <i class="fa fa-file-text fa-2x text-warning"></i>
+
+                        </div>
+
+                        <h2>{{ $nurseOrders }}</h2>
+
+                        <small class="text-muted">
+
+                            Assigned Orders
+
+                        </small>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            {{-- PENDING LABS --}}
+            <div class="col-md-3 mb-4">
+
+                <div class="card shadow border-0">
+
+                    <div class="card-body text-center">
+
+                        <div class="mb-2">
+
+                            <i class="fa fa-flask fa-2x text-danger"></i>
+
+                        </div>
+
+                        <h2>{{ $pendingLabs }}</h2>
+
+                        <small class="text-muted">
+
+                            Pending Labs
+
+                        </small>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        {{-- ACTIVITY REPORT TABLE --}}
+        <div class="card shadow border-0 mb-4">
+
+            <div class="card-header bg-primary text-white">
+
+                <h4 class="mb-0">
+
+                    Nurse Activity Summary
+
+                </h4>
+
+            </div>
+
+            <div class="card-body">
+
+                <table class="table table-bordered table-hover">
+
+                    <thead class="table-light">
+
+                    <tr>
+
+                        <th>#</th>
+                        <th>Activity</th>
+                        <th>Total</th>
+                        <th>Status</th>
+
+                    </tr>
+
+                    </thead>
+
+                    <tbody>
+
+                    <tr>
+
+                        <td>1</td>
+
+                        <td>Total Registered Patients</td>
+
+                        <td>{{ $totalPatients }}</td>
+
+                        <td>
+
+                            <span class="badge bg-success">
+
+                                Active
+
                             </span>
 
-                        </div>
+                        </td>
 
-                        <canvas id="linegraph"></canvas>
+                    </tr>
 
-                    </div>
+                    <tr>
 
-                </div>
+                        <td>2</td>
+
+                        <td>Today Patient Visits</td>
+
+                        <td>{{ $todayPatients }}</td>
+
+                        <td>
+
+                            <span class="badge bg-info">
+
+                                Today
+
+                            </span>
+
+                        </td>
+
+                    </tr>
+
+                    <tr>
+
+                        <td>3</td>
+
+                        <td>Assigned Nursing Orders</td>
+
+                        <td>{{ $nurseOrders }}</td>
+
+                        <td>
+
+                            <span class="badge bg-warning text-dark">
+
+                                Working
+
+                            </span>
+
+                        </td>
+
+                    </tr>
+
+                    <tr>
+
+                        <td>4</td>
+
+                        <td>Pending Lab Requests</td>
+
+                        <td>{{ $pendingLabs }}</td>
+
+                        <td>
+
+                            <span class="badge bg-danger">
+
+                                Pending
+
+                            </span>
+
+                        </td>
+
+                    </tr>
+
+                    </tbody>
+
+                </table>
 
             </div>
 
-            <!-- Ward Activity -->
-            <div class="col-12 col-md-6 col-lg-6 col-xl-6">
+        </div>
 
-                <div class="card">
 
-                    <div class="card-body">
+        {{-- RECENT PATIENTS --}}
+        <div class="card shadow border-0">
 
-                        <div class="chart-title">
+            <div class="card-header bg-dark text-white">
 
-                            <h4>Ward Activity</h4>
+                <h4 class="mb-0">
 
-                            <div class="float-right">
+                    Recent Registered Patients
 
-                                <ul class="chat-user-total">
-                                    <li>
-                                        <i class="fa fa-circle current-users"></i>
-                                        Active
-                                    </li>
+                </h4>
 
-                                    <li>
-                                        <i class="fa fa-circle old-users"></i>
-                                        Resting
-                                    </li>
-                                </ul>
+            </div>
 
-                            </div>
+            <div class="card-body">
 
-                        </div>
+                <div class="table-responsive">
 
-                        <canvas id="bargraph"></canvas>
+                    <table class="table table-striped">
 
-                    </div>
+                        <thead class="table-secondary">
+
+                        <tr>
+
+                            <th>#</th>
+                            <th>Patient Code</th>
+                            <th>Name</th>
+                            <th>Gender</th>
+                            <th>Phone</th>
+
+                        </tr>
+
+                        </thead>
+
+                        <tbody>
+
+                        @foreach($recentPatients as $patient)
+
+                            <tr>
+
+                                <td>
+
+                                    {{ $loop->iteration }}
+
+                                </td>
+
+                                <td>
+
+                                    {{ $patient->patient_code }}
+
+                                </td>
+
+                                <td>
+
+                                    {{ $patient->first_name }}
+                                    {{ $patient->last_name }}
+
+                                </td>
+
+                                <td>
+
+                                    {{ $patient->gender }}
+
+                                </td>
+
+                                <td>
+
+                                    {{ $patient->phone }}
+
+                                </td>
+
+                            </tr>
+
+                        @endforeach
+
+                        </tbody>
+
+                    </table>
 
                 </div>
 

@@ -88,7 +88,7 @@
 <div class="login-card">
 
     <div class="logo">
-        <img src="{{ asset('assets/img/logo-dark.png') }}" alt="Clinic Logo">
+        <img src="{{ asset('logo.jpg') }}" alt="Clinic Logo">
 
         <h5 class="mt-2">
             Niyana Medium Clinic

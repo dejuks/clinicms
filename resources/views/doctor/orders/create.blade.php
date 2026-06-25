@@ -41,20 +41,11 @@ bg-primary text-white">
 
                 <form
                     method="POST"
-                    action="{{ route(
-'doctor.orders.store',
-$encounter->id
-) }}"
-                >
-
-                    @csrf
-
+                    action="{{ route('doctor.orders.store', ['encounter' => $encounter->id]) }}"
+                >     @csrf
                     <div class="mb-3">
-
                         <label>
-
                             Order Date
-
                         </label>
 
                         <input

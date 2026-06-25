@@ -4,101 +4,307 @@
 
         <div class="card shadow border-0">
 
-            <div class="card-header">
+            <!-- HEADER -->
 
-                <h4>
+            <div class="card-header bg-white">
 
-                    🧪 Incoming Paid Laboratory Requests
+                <div class="d-flex justify-content-between align-items-center">
 
-                </h4>
+                    <h4 class="mb-0">
+
+                        🧪 Incoming Laboratory Requests
+
+                    </h4>
+
+                    <span class="badge bg-primary">
+
+                    {{ $orders->total() }} Records
+
+                </span>
+
+                </div>
 
             </div>
 
+
+            <!-- FILTER -->
+
+            <div class="card-body border-bottom">
+
+                <form method="GET">
+
+                    <div class="row">
+
+                        <!-- SEARCH -->
+
+                        <div class="col-md-5">
+
+                            <input
+                                type="text"
+                                name="search"
+                                class="form-control"
+                                placeholder="Search patient or doctor..."
+                                value="{{ request('search') }}"
+                            >
+
+                        </div>
+
+
+                        <!-- STATUS -->
+
+                        <div class="col-md-3">
+
+                            <select
+                                name="status"
+                                class="form-control"
+                            >
+
+                                <option value="">
+
+                                    All Status
+
+                                </option>
+
+                                <option
+                                    value="paid"
+                                    {{ request('status')=='paid' ? 'selected' : '' }}
+                                >
+
+                                    Unfilled
+
+                                </option>
+
+                                <option
+                                    value="completed"
+                                    {{ request('status')=='completed' ? 'selected' : '' }}
+                                >
+
+                                    Completed
+
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- BUTTON -->
+
+                        <div class="col-md-2">
+
+                            <button class="btn btn-primary w-100">
+
+                                Search
+
+                            </button>
+
+                        </div>
+
+
+                        <!-- RESET -->
+
+                        <div class="col-md-2">
+
+                            <a
+                                href="{{ route('laboratorist.lab.index') }}"
+                                class="btn btn-secondary w-100"
+                            >
+
+                                Reset
+
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+
+            <!-- TABLE -->
+
             <div class="card-body">
 
-                <table class="table table-hover">
+                <div class="table-responsive">
 
-                    <thead>
+                    <table class="table table-hover table-bordered">
 
-                    <tr>
-
-                        <th>Patient</th>
-                        <th>Doctor</th>
-                        <th>Tests</th>
-                        <th>Status</th>
-                        <th>Action</th>
-
-                    </tr>
-
-                    </thead>
-
-                    <tbody>
-
-                    @foreach($orders as $order)
+                        <thead class="table-light">
 
                         <tr>
 
-                            <td>
-
-                                {{ $order->patient->first_name }}
-                                {{ $order->patient->last_name }}
-
-                            </td>
-
-                            <td>
-
-                                Dr.
-                                {{ $order->doctor->first_name }}
-
-                            </td>
-
-                            <td>
-
-                                @foreach($order->items as $item)
-
-                                    <span class="badge bg-light text-dark">
-
-{{ $item->labTest->name }}
-
-</span>
-
-                                @endforeach
-
-                            </td>
-
-                            <td>
-
-<span class="badge bg-success">
-
-Paid
-
-</span>
-
-                            </td>
-
-                            <td>
-
-                                <a
-                                    href="{{ route(
-'laboratorist.lab.show',
-$order->id
-) }}"
-                                    class="btn btn-primary btn-sm"
-                                >
-
-                                    Open Result Form
-
-                                </a>
-
-                            </td>
+                            <th>#</th>
+                            <th>Patient</th>
+                            <th>Doctor</th>
+                            <th>Tests</th>
+                            <th>Status</th>
+                            <th>Action</th>
 
                         </tr>
 
-                    @endforeach
+                        </thead>
 
-                    </tbody>
+                        <tbody>
 
-                </table>
+                        @forelse($orders as $order)
+
+                            <tr>
+
+                                <!-- SERIAL -->
+
+                                <td>
+
+                                    {{ $orders->firstItem() + $loop->index }}
+
+                                </td>
+
+
+                                <!-- PATIENT -->
+
+                                <td>
+
+                                    <div class="fw-bold">
+
+                                        {{ $order->patient->first_name }}
+                                        {{ $order->patient->last_name }}
+
+                                    </div>
+
+                                    <small class="text-muted">
+
+                                        {{ $order->patient->patient_code }}
+
+                                    </small>
+
+                                </td>
+
+
+                                <!-- DOCTOR -->
+
+                                <td>
+
+                                    Dr.
+                                    {{ $order->doctor->first_name }}
+
+                                </td>
+
+
+                                <!-- TESTS -->
+
+                                <td>
+
+                                    @foreach($order->items as $item)
+
+                                        <span
+                                            class="badge bg-light text-dark border mb-1"
+                                        >
+
+                                        {{ $item->labTest->name }}
+
+                                    </span>
+
+                                    @endforeach
+
+                                </td>
+
+
+                                <!-- STATUS -->
+
+                                <td>
+
+                                    @if($order->status == 'paid')
+
+                                        <span class="badge bg-success">
+
+                                        Paid/ Not Filled Result
+
+                                    </span>
+
+                                    @elseif($order->status == 'completed')
+
+                                        <span class="badge bg-info">
+
+                                        Completed
+
+                                    </span>
+
+                                    @endif
+
+                                </td>
+
+
+                                <!-- ACTION -->
+
+                                <td>
+
+                                    <a
+                                        href="{{ route(
+                                        'laboratorist.lab.show',
+                                        $order->id
+                                    ) }}"
+                                        class="btn btn-primary btn-sm"
+                                    >
+
+                                        Open Result Form
+
+                                    </a>
+
+                                </td>
+
+                            </tr>
+
+                        @empty
+
+                            <tr>
+
+                                <td colspan="6" class="text-center py-4">
+
+                                    No laboratory requests found
+
+                                </td>
+
+                            </tr>
+
+                        @endforelse
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+
+                <!-- PAGINATION -->
+
+                <div class="mt-3 d-flex justify-content-between align-items-center">
+
+                    <div class="text-muted small">
+
+                        Showing
+
+                        {{ $orders->firstItem() }}
+
+                        to
+
+                        {{ $orders->lastItem() }}
+
+                        of
+
+                        {{ $orders->total() }}
+
+                        results
+
+                    </div>
+
+                    <div>
+
+                        {{ $orders->links('pagination::bootstrap-5') }}
+
+                    </div>
+
+                </div>
 
             </div>
 

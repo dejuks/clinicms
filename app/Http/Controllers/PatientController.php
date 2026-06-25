@@ -2,23 +2,52 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\NotificationHelper;
 use App\Models\InvoiceItem;
 use App\Models\Patient;
+use App\Models\PatientActivation;
 use App\Models\Service;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Auth;
 use App\Models\Payment;
+use Carbon\Carbon;
 use App\Models\Invoice;
 class PatientController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $patients = Patient::latest()->paginate(10);
-        return view('patients.index', compact('patients'));
-    }
+        $patients = Patient::with('currentActivation')
 
+            ->when($request->search, function ($query) use ($request) {
+
+                $query->where(function ($q) use ($request) {
+
+                    $q->where('first_name', 'like', '%' . $request->search . '%')
+                        ->orWhere('middle_name', 'like', '%' . $request->search . '%')
+                        ->orWhere('last_name', 'like', '%' . $request->search . '%')
+                        ->orWhere('patient_code', 'like', '%' . $request->search . '%')
+                        ->orWhere('phone', 'like', '%' . $request->search . '%');
+                });
+
+            })
+
+            ->when($request->gender, function ($query) use ($request) {
+
+                $query->where('gender', $request->gender);
+
+            })
+
+            ->latest()
+            ->paginate(10)
+            ->withQueryString();
+
+        return view(
+            'patients.index',
+            compact('patients')
+        );
+    }
     public function create()
     {
         return view('patients.create');
@@ -52,6 +81,9 @@ class PatientController extends Controller
                 'emergency_contact_name' => $request->emergency_contact_name,
                 'emergency_contact_phone' => $request->emergency_contact_phone,
                 'created_by' => auth()->id(),
+                'last_activation_date' => now(),
+
+                'card_status' => 'active'
             ]);
 
             // 2. GET REGISTRATION SERVICE (SAFE)
@@ -89,6 +121,25 @@ class PatientController extends Controller
 
             DB::commit();
 
+            NotificationHelper::sendToRole(
+                'nurse',
+                'New Patient',
+                'New Patient ' . $patient->first_name . ' ' . $patient->last_name,
+                route('nurse.patients')
+            );
+            PatientActivation::create([
+
+                'patient_id' => $patient->id,
+
+                'activation_type' => 'registration',
+
+                'amount' => 0,
+
+                'activated_at' => now(),
+
+                'expires_at' => now()->addDays(15)
+
+            ]);
             return redirect()->route('invoices.payment', $invoice->id)
                 ->with('success', 'Patient registered successfully');
 
@@ -128,4 +179,200 @@ class PatientController extends Controller
         $patient = Patient::findOrFail($id);
         return view('patients.show', compact('patient'));
     }
+
+    public function showActivationForm($id)
+    {
+        $patient = Patient::findOrFail($id);
+
+        return view(
+            'patients.activate',
+            compact('patient')
+        );
+    }
+
+    public function activatePatient($id)
+    {
+        $patient = Patient::findOrFail($id);
+
+        /*
+        |--------------------------------------------------------------------------
+        | Check active queue already exists
+        |--------------------------------------------------------------------------
+        */
+
+        $active = PatientActivation::where(
+            'patient_id',
+            $patient->id
+        )
+            ->where(
+                'is_current',
+                true
+            )
+            ->exists();
+
+        if($active){
+
+            return back()->with(
+                'error',
+                'Patient already activated and waiting in queue.'
+            );
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Check days
+        |--------------------------------------------------------------------------
+        */
+
+        $days = Carbon::parse(
+            $patient->last_activation_date
+        )->diffInDays(now());
+
+        if($days > 15){
+
+            return back()->with(
+                'error',
+                'Payment required for reactivation.'
+            );
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | Queue number
+        |--------------------------------------------------------------------------
+        */
+
+        $queue = PatientActivation::max(
+                'queue_number'
+            ) + 1;
+
+        /*
+        |--------------------------------------------------------------------------
+        | Create activation
+        |--------------------------------------------------------------------------
+        */
+
+        PatientActivation::create([
+
+            'patient_id' => $patient->id,
+
+            'activation_type' => 'free_activation',
+
+            'amount' => 0,
+
+            'queue_number' => $queue,
+
+            'status' => 'waiting',
+
+            'is_current' => true,
+
+            'activated_at' => now(),
+
+            'expires_at' => now()->addDays(15)
+
+        ]);
+
+        return redirect()
+            ->route('patients.index')
+            ->with(
+                'success',
+                'Patient activated successfully.'
+            );
+    }
+
+    public function showReactivationForm($id)
+    {
+        $patient = Patient::findOrFail($id);
+
+        return view(
+            'patients.reactivate',
+            compact('patient')
+        );
+    }
+
+
+    public function reactivatePatient(Request $request,$id)
+    {
+        $request->validate([
+
+            'amount' => 'required|numeric'
+
+        ]);
+
+        $patient = Patient::findOrFail($id);
+
+        /*
+        |--------------------------------------------------------------------------
+        | Prevent duplicate queue
+        |--------------------------------------------------------------------------
+        */
+
+        $active = PatientActivation::where(
+            'patient_id',
+            $patient->id
+        )
+            ->where(
+                'is_current',
+                true
+            )
+            ->exists();
+
+        if($active){
+
+            return back()->with(
+                'error',
+                'Patient already activated.'
+            );
+        }
+
+        $queue = PatientActivation::max(
+                'queue_number'
+            ) + 1;
+
+        PatientActivation::create([
+
+            'patient_id' => $patient->id,
+
+            'activation_type' => 'paid_reactivation',
+
+            'amount' => $request->amount,
+
+            'queue_number' => $queue,
+
+            'status' => 'waiting',
+
+            'is_current' => true,
+
+            'activated_at' => now(),
+
+            'expires_at' => now()->addDays(15)
+
+        ]);
+
+        $patient->update([
+
+            'last_activation_date' => now()
+
+        ]);
+
+        return redirect()
+            ->route('patients.index')
+            ->with(
+                'success',
+                'Patient reactivated successfully.'
+            );
+    }
+
+    public function activationHistory($id)
+    {
+        $patient = Patient::with(
+            'activations'
+        )->findOrFail($id);
+
+        return view(
+            'patients.history',
+            compact('patient')
+        );
+    }
+
 }

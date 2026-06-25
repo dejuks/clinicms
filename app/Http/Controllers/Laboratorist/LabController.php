@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Laboratorist;
 
+use App\Helpers\NotificationHelper;
 use App\Http\Controllers\Controller;
 use App\Models\LaboratoryResult;
 use App\Models\LabRequest;
@@ -10,19 +11,55 @@ use Illuminate\Support\Facades\DB;
 
 class LabController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $orders = LabRequest::with([
-
             'patient',
             'doctor',
             'items.labTest'
-
         ])
-            ->where('status','paid')
-            ->orWhere('status','completed')
+
+            // status condition
+            ->where(function ($query) {
+                $query->where('status', 'paid')
+                    ->orWhere('status', 'completed');
+            })
+
+            // search patient / doctor
+            ->when($request->search, function ($query) use ($request) {
+
+                $query->where(function ($q) use ($request) {
+
+                    $q->whereHas('patient', function ($patient) use ($request) {
+
+                        $patient->where('first_name', 'like', '%' . $request->search . '%')
+                            ->orWhere('last_name', 'like', '%' . $request->search . '%')
+                            ->orWhere('patient_code', 'like', '%' . $request->search . '%');
+
+                    })
+
+                        ->orWhereHas('doctor', function ($doctor) use ($request) {
+
+                            $doctor->where('first_name', 'like', '%' . $request->search . '%');
+
+                        });
+
+                });
+
+            })
+
+            // filter by status
+            ->when($request->status, function ($query) use ($request) {
+
+                $query->where('status', $request->status);
+
+            })
+
             ->latest()
-            ->paginate(20);
+
+            ->paginate(10)
+
+            ->withQueryString();
 
         return view(
             'laboratorist.lab.index',
@@ -107,6 +144,13 @@ class LabController extends Controller
             ]);
 
             DB::commit();
+
+            NotificationHelper::sendToRole(
+                'doctor',
+                'Lab Results',
+                'Lab Results for Lab Request #' . $labRequest->id,
+                route('doctor.lab.results')
+            );
 
         } catch (\Exception $e) {
 

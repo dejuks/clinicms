@@ -27,6 +27,12 @@ class Patient extends Model
         'emergency_contact_name',
         'emergency_contact_phone',
         'created_by',
+        'last_activation_date',
+        'card_status'
+    ];
+
+    protected $casts = [
+        'last_activation_date' => 'date'
     ];
 
     public function creator()
@@ -74,11 +80,43 @@ class Patient extends Model
             LabRequestItem::class
         );
     }
-
-    public function visits()
+    public function activations()
     {
-        return $this->hasMany(
-            PatientVisit::class
+        return $this->hasMany(PatientActivation::class);
+    }
+
+    public function currentActivation()
+    {
+        return $this->hasOne(
+            PatientActivation::class
+        )->where(
+            'is_current',
+            true
         );
     }
+
+    public function latestActivation()
+    {
+        return $this->hasOne(
+            PatientActivation::class
+        )->latestOfMany('activated_at');
+    }
+
+
+
+//    public function visits()
+//    {
+//        return $this->hasMany(
+//            PatientVisit::class
+//        );
+//    }
+    public function encounters()
+    {
+        return $this->hasMany(
+            Encounter::class,
+            'patient_id'
+        );
+    }
+
+
 }

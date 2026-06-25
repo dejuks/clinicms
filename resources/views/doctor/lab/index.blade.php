@@ -2,103 +2,163 @@
 
     <div class="container py-4">
 
-        <div class="card shadow">
+        <div class="card shadow border-0">
 
-            <div class="card-header">
+            {{-- HEADER --}}
+            <div class="card-header bg-primary text-white">
 
-                <h4>
+                <div class="d-flex justify-content-between align-items-center">
 
-                    Laboratory Requests
+                    <h4 class="mb-0">
+                        Laboratory Results
+                    </h4>
 
-                </h4>
+                    {{-- SEARCH FORM --}}
+                    <form method="GET"
+                          action="{{ route('doctor.lab.results') }}"
+                          class="d-flex gap-2">
+
+                        <input
+                            type="text"
+                            name="search"
+                            class="form-control"
+                            placeholder="Search patient or ID..."
+                            value="{{ request('search') }}"
+                            style="width:250px"
+                        >
+
+                        <button class="btn btn-light">
+                            Search
+                        </button>
+
+                        <a href="{{ route('doctor.lab.results') }}"
+                           class="btn btn-warning">
+                            Reset
+                        </a>
+
+                    </form>
+
+                </div>
 
             </div>
 
-            <div class="card-body">
+            {{-- TABLE --}}
+            <div class="card-body p-0">
 
-                <table class="table">
+                <div class="table-responsive">
 
-                    <thead>
+                    <table class="table table-hover mb-0">
 
-                    <tr>
-
-                        <th>ID</th>
-
-                        <th>Patient</th>
-
-                        <th>Doctor</th>
-
-                        <th>Status</th>
-
-                        <th>Action</th>
-
-                    </tr>
-
-                    </thead>
-
-                    <tbody>
-
-                    @foreach($requests as $req)
+                        <thead class="table-light">
 
                         <tr>
 
-                            <td>
+                            <th>ID</th>
 
-                                {{ $req->id }}
+                            <th>Patient</th>
 
-                            </td>
+                            <th>Doctor</th>
 
-                            <td>
+                            <th>Status</th>
 
-                                {{ $req->patient->first_name }}
+                            <th>Total Cost</th>
 
-                                {{ $req->patient->last_name }}
+                            <th>Date</th>
 
-                            </td>
-
-                            <td>
-
-                                Dr.
-
-                                {{ $req->doctor->first_name }}
-
-                            </td>
-
-                            <td>
-
-<span class="badge bg-warning">
-
-{{ ucfirst(
-$req->status
-) }}
-
-</span>
-
-                            </td>
-
-                            <td>
-
-                                <a
-                                    href="{{ route(
-'doctor.lab.show',
-$req->id
-) }}"
-                                    class="btn btn-info btn-sm"
-                                >
-
-                                    View
-
-                                </a>
-
-                            </td>
+                            <th width="120">Action</th>
 
                         </tr>
 
-                    @endforeach
+                        </thead>
 
-                    </tbody>
+                        <tbody>
 
-                </table>
+                        @forelse($requests as $req)
+
+                            <tr>
+
+                                <td>
+
+                                    LAB-{{ $req->id }}
+
+                                </td>
+
+                                <td>
+
+                                    {{ optional($req->patient)->first_name }}
+                                    {{ optional($req->patient)->last_name }}
+
+                                </td>
+
+                                <td>
+
+                                    Dr.
+                                    {{ optional($req->doctor)->first_name ?? '-' }}
+
+                                </td>
+
+                                <td>
+
+                                    <span class="badge bg-success">
+
+                                        {{ ucfirst($req->status) }}
+
+                                    </span>
+
+                                </td>
+
+                                <td>
+
+                                    {{ number_format($req->total_cost,2) }} ETB
+
+                                </td>
+
+                                <td>
+
+                                    {{ $req->created_at->format('d M Y') }}
+
+                                </td>
+
+                                <td>
+
+                                    <a href="{{ route('doctor.lab.show', $req->id) }}"
+                                       class="btn btn-sm btn-info">
+
+                                        View
+
+                                    </a>
+
+                                </td>
+
+                            </tr>
+
+                        @empty
+
+                            <tr>
+
+                                <td colspan="7"
+                                    class="text-center py-4 text-muted">
+
+                                    No laboratory results found
+
+                                </td>
+
+                            </tr>
+
+                        @endforelse
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+            {{-- PAGINATION --}}
+            <div class="card-footer">
+
+                {{ $requests->links() }}
 
             </div>
 

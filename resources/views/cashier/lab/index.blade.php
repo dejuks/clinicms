@@ -4,7 +4,7 @@
 
         <div class="card border-0 shadow rounded-4">
 
-            {{-- HEADER --}}
+            <!-- HEADER -->
             <div class="card-header bg-white border-0 py-3">
 
                 <div class="d-flex justify-content-between align-items-center">
@@ -23,37 +23,125 @@
 
                     <span class="badge bg-primary px-3 py-2">
 
-                    {{ $orders->total() }} Orders
+                        {{ $orders->total() }} Orders
 
-                </span>
+                    </span>
 
                 </div>
 
             </div>
 
-            {{-- BODY --}}
+
+            <!-- FILTER -->
+
+            <div class="card-body border-bottom">
+
+                <form method="GET"
+                      action="{{ route('cashier.lab.index') }}">
+
+                    <div class="row">
+
+                        <!-- SEARCH -->
+
+                        <div class="col-md-4">
+
+                            <input
+                                type="text"
+                                name="search"
+                                class="form-control"
+                                placeholder="Search patient..."
+                                value="{{ request('search') }}"
+                            >
+
+                        </div>
+
+
+                        <!-- STATUS -->
+
+                        <div class="col-md-3">
+
+                            <select
+                                name="status"
+                                class="form-control"
+                            >
+
+                                <option value="">
+                                    All Status
+                                </option>
+
+                                <option value="pending"
+                                    {{ request('status') == 'pending' ? 'selected' : '' }}>
+                                    Pending
+                                </option>
+
+                                <option value="paid"
+                                    {{ request('status') == 'paid' ? 'selected' : '' }}>
+                                    Paid
+                                </option>
+
+                                <option value="completed"
+                                    {{ request('status') == 'completed' ? 'selected' : '' }}>
+                                    Completed
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <!-- BUTTON -->
+
+                        <div class="col-md-2">
+
+                            <button class="btn btn-primary w-100">
+
+                                Search
+
+                            </button>
+
+                        </div>
+
+
+                        <!-- RESET -->
+
+                        <div class="col-md-2">
+
+                            <a href="{{ route('cashier.lab.index') }}"
+                               class="btn btn-secondary w-100">
+
+                                Reset
+
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+
+            <!-- TABLE -->
+
             <div class="card-body">
 
                 <div class="table-responsive">
 
-                    <table class="table table-hover align-middle table-bordered">
+                    <table
+                        class="table table-hover align-middle table-bordered"
+                    >
 
                         <thead class="table-light">
 
                         <tr>
 
                             <th>#</th>
-
                             <th>Patient</th>
-
                             <th>Doctor</th>
-
                             <th>Requested Tests</th>
-
                             <th>Total Cost</th>
-
                             <th>Status</th>
-
                             <th class="text-center">
                                 Action
                             </th>
@@ -68,14 +156,21 @@
 
                             <tr>
 
-                                {{-- SERIAL NUMBER --}}
+                                <!-- SERIAL -->
+
                                 <td>
 
-                                    {{ $loop->iteration }}
+                                    {{
+                                      ($orders->currentPage() - 1)
+                                      * $orders->perPage()
+                                      + $loop->iteration
+                                    }}
 
                                 </td>
 
-                                {{-- PATIENT --}}
+
+                                <!-- PATIENT -->
+
                                 <td>
 
                                     <div class="fw-semibold">
@@ -94,32 +189,34 @@
 
                                 </td>
 
-                                {{-- DOCTOR --}}
-                                <td>
 
-                                <span class="fw-medium">
+                                <!-- DOCTOR -->
+
+                                <td>
 
                                     Dr.
                                     {{ $order->doctor->first_name }}
 
-                                </span>
-
                                 </td>
 
-                                {{-- TESTS --}}
+
+                                <!-- TESTS -->
+
                                 <td>
 
-                                    <div class="d-flex flex-wrap gap-1">
+                                    <div
+                                        class="d-flex flex-wrap gap-1"
+                                    >
 
                                         @foreach($order->items as $item)
 
                                             <span
-                                                class="badge rounded-pill bg-light text-dark border"
+                                                class="badge bg-light text-dark border"
                                             >
 
-                                            {{ $item->labTest->name }}
+                                                {{ $item->labTest->name }}
 
-                                        </span>
+                                            </span>
 
                                         @endforeach
 
@@ -127,64 +224,72 @@
 
                                 </td>
 
-                                {{-- TOTAL --}}
+
+                                <!-- COST -->
+
                                 <td>
 
-                                <span
-                                    class="fw-bold text-success fs-6"
-                                >
+                                    <span
+                                        class="fw-bold text-success"
+                                    >
 
-                                    {{ number_format(
-                                        $order->total_cost,
-                                        2
-                                    ) }}
+                                        {{ number_format($order->total_cost,2) }}
 
-                                    ETB
+                                        ETB
 
-                                </span>
+                                    </span>
 
                                 </td>
 
-                                {{-- STATUS --}}
+
+                                <!-- STATUS -->
+
                                 <td>
 
                                     @if($order->status=='pending')
 
                                         <span
-                                            class="badge bg-warning text-dark px-3 py-2"
+                                            class="badge bg-warning text-dark"
                                         >
-                                        Pending
-                                    </span>
+                                            Pending
+                                        </span>
 
                                     @elseif($order->status=='paid')
 
                                         <span
-                                            class="badge bg-success px-3 py-2"
+                                            class="badge bg-success"
                                         >
-                                        Paid
-                                    </span>
+                                            Paid
+                                        </span>
+
+                                    @else
+
+                                        <span
+                                            class="badge bg-secondary"
+                                        >
+                                            Completed
+                                        </span>
 
                                     @endif
 
                                 </td>
 
-                                {{-- ACTION --}}
+
+                                <!-- ACTION -->
+
                                 <td class="text-center">
 
                                     @if($order->status=='pending')
 
                                         <form
                                             method="POST"
-                                            action="{{ route(
-                                            'cashier.lab.pay',
-                                            $order->id
-                                        ) }}"
+                                            action="{{ route('cashier.lab.pay',$order->id) }}"
                                         >
 
                                             @csrf
 
                                             <button
-                                                class="btn btn-success btn-sm rounded-pill px-3"
+                                                class="btn btn-success btn-sm"
                                             >
 
                                                 💵 Collect Payment
@@ -193,24 +298,22 @@
 
                                         </form>
 
+
                                     @elseif($order->status=='paid')
 
                                         <a
-                                            href="{{ route(
-                                            'cashier.lab.receipt',
-                                            $order->id
-                                        ) }}"
+                                            href="{{ route('cashier.lab.receipt',$order->id) }}"
                                             class="btn btn-primary btn-sm"
                                         >
 
-                                            🧾 View Receipt
+                                            🧾 Receipt
 
                                         </a>
 
                                     @else
 
                                         <button
-                                            class="btn btn-light btn-sm rounded-pill"
+                                            class="btn btn-light btn-sm"
                                             disabled
                                         >
 
@@ -228,17 +331,10 @@
 
                             <tr>
 
-                                <td colspan="7">
+                                <td colspan="7"
+                                    class="text-center py-4">
 
-                                    <div class="text-center py-5">
-
-                                        <h6 class="text-muted">
-
-                                            No laboratory orders found.
-
-                                        </h6>
-
-                                    </div>
+                                    No laboratory orders found
 
                                 </td>
 
@@ -252,12 +348,43 @@
 
                 </div>
 
-                {{-- PAGINATION --}}
-                <div class="mt-3">
 
-                    {{ $orders->links() }}
+                <!-- PAGINATION -->
 
-                </div>
+                @if($orders->hasPages())
+
+                    <div
+                        class="d-flex justify-content-between mt-3"
+                    >
+
+                        <small class="text-muted">
+
+                            Showing
+
+                            {{ $orders->firstItem() }}
+
+                            to
+
+                            {{ $orders->lastItem() }}
+
+                            of
+
+                            {{ $orders->total() }}
+
+                            records
+
+                        </small>
+
+                        <div>
+
+                            {{ $orders->links('pagination::bootstrap-5') }}
+
+                        </div>
+
+                    </div>
+
+                @endif
+
 
             </div>
 

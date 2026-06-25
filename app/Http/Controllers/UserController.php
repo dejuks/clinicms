@@ -14,7 +14,9 @@ class UserController extends Controller
     {
         return view('auth.login');
     }
-
+public function welcome(){
+        return view('welcome');
+}
     public function index()
     {
         $users = User::with('role')->oldest()->paginate(10);
@@ -99,5 +101,86 @@ class UserController extends Controller
         $user->save();
 
         return redirect()->back()->with('success', 'User status updated');
+    }
+
+    public function profile()
+    {
+        $user = auth()->user();
+
+        return view(
+            'users.profile.index',
+            compact('user')
+        );
+    }
+
+    public function editProfile()
+    {
+        $user = auth()->user();
+
+        return view(
+            'users.profile.edit',
+            compact('user')
+        );
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | UPDATE PROFILE
+    |--------------------------------------------------------------------------
+    */
+
+    public function updateProfile(Request $request)
+    {
+        $user = auth()->user();
+
+        $request->validate([
+
+            'first_name' => 'required|string|max:255',
+
+            'last_name' => 'required|string|max:255',
+
+            'email' => 'required|email|unique:users,email,' . $user->id,
+
+            'phone' => 'nullable|string|max:20',
+
+            'username' => 'required|string|max:255',
+
+            'password' => 'nullable|min:6'
+
+        ]);
+
+
+        $data = [
+
+            'first_name' => $request->first_name,
+
+            'last_name' => $request->last_name,
+
+            'email' => $request->email,
+
+            'phone' => $request->phone,
+
+            'username' => $request->username,
+
+        ];
+
+
+        if ($request->password) {
+
+            $data['password'] = bcrypt(
+                $request->password
+            );
+        }
+
+
+        $user->update($data);
+
+        return redirect()
+            ->route('profile')
+            ->with(
+                'success',
+                'Profile updated successfully'
+            );
     }
 }

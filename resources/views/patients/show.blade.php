@@ -1,139 +1,217 @@
+
 <x-layout>
 
-    <div class="container-fluid mt-3">
+    <div class="container-fluid py-4">
 
-        <!-- ========================= -->
-        <!-- HEADER -->
-        <!-- ========================= -->
-        <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
 
-            <div>
-                <h4 class="mb-0">Patient Details</h4>
-                <small class="text-muted">Complete patient information overview</small>
-            </div>
+            {{-- PROFILE HEADER --}}
+            <div class="bg-primary text-white p-4">
 
-            <a href="{{ route('patients.index') }}" class="btn btn-outline-secondary">
-                ← Back
-            </a>
+                <div class="row align-items-center">
 
-        </div>
+                    <div class="col-md-2 text-center">
 
-        <!-- ========================= -->
-        <!-- MAIN CARD -->
-        <!-- ========================= -->
-        <div class="card shadow-sm border-0">
-
-            <div class="card-body">
-
-                <div class="row g-4">
-
-                    <!-- ========================= -->
-                    <!-- LEFT PANEL -->
-                    <!-- ========================= -->
-                    <div class="col-md-6">
-
-                        <div class="p-3 border rounded h-100">
-
-                            <h6 class="mb-3 text-muted">Basic Information</h6>
-
-                            <div class="mb-3">
-                                <small class="text-muted">Patient Code</small>
-                                <div class="fw-semibold">
-                                    {{ $patient->patient_code }}
-                                </div>
-                            </div>
-
-                            <div class="mb-3">
-                                <small class="text-muted">Full Name</small>
-                                <div class="fw-semibold">
-                                    {{ $patient->first_name }} {{ $patient->last_name }}
-                                </div>
-                            </div>
-
-                            <div class="mb-3">
-                                <small class="text-muted">Gender</small>
-                                <div class="fw-semibold">
-                                    {{ $patient->gender }}
-                                </div>
-                            </div>
-
-                            <div class="mb-0">
-                                <small class="text-muted">Age</small>
-                                <div class="fw-semibold">
-                                    {{ $patient->age ?? 'N/A' }}
-                                </div>
-                            </div>
-
+                        <div
+                            class="rounded-circle bg-white text-primary d-flex align-items-center justify-content-center mx-auto"
+                            style="width:120px;height:120px;font-size:48px;font-weight:bold;"
+                        >
+                            {{ strtoupper(substr($patient->first_name,0,1)) }}
                         </div>
 
                     </div>
 
-                    <!-- ========================= -->
-                    <!-- RIGHT PANEL -->
-                    <!-- ========================= -->
-                    <div class="col-md-6">
+                    <div class="col-md-7">
 
-                        <div class="p-3 border rounded h-100">
+                        <h2 class="fw-bold mb-1">
 
-                            <h6 class="mb-3 text-muted">Contact Information</h6>
+                            {{ $patient->first_name }}
+                            {{ $patient->last_name }}
 
-                            <div class="mb-3">
-                                <small class="text-muted">Phone Number</small>
-                                <div class="fw-semibold">
-                                    {{ $patient->phone ?? 'N/A' }}
-                                </div>
-                            </div>
+                        </h2>
 
-                            <div class="mb-3">
-                                <small class="text-muted">Email</small>
-                                <div class="fw-semibold">
-                                    {{ $patient->email ?? 'N/A' }}
-                                </div>
-                            </div>
+                        <p class="mb-2 opacity-75">
 
-                            <div class="mb-3">
-                                <small class="text-muted">Address</small>
-                                <div class="fw-semibold">
-                                    {{ $patient->address ?? 'N/A' }}
-                                </div>
-                            </div>
+                            Patient Code:
+                            {{ $patient->patient_code }}
 
-                            <div class="mb-0">
-                                <small class="text-muted">Registered Date</small>
-                                <div class="fw-semibold">
-                                    {{ $patient->created_at->format('d M Y') }}
-                                </div>
-                            </div>
+                        </p>
 
-                        </div>
+                        <span class="badge bg-success px-3 py-2">
+
+                            Active Patient
+
+                        </span>
 
                     </div>
 
-                </div>
+                    <div class="col-md-3 text-md-end">
 
-                <!-- ========================= -->
-                <!-- FOOTER ACTION BAR -->
-                <!-- ========================= -->
-                <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
-
-                    <div class="text-muted small">
-                        Patient status: Active
-                    </div>
-
-                    <div class="d-flex gap-2">
-
-                        <a href="{{ route('patients.edit', $patient->id) }}"
-                           class="btn btn-outline-secondary btn-sm">
+                        <a
+                            href="{{ route('patients.edit',$patient->id) }}"
+                            class="btn btn-light me-2"
+                        >
                             ✏ Edit
                         </a>
 
-                        <a href="{{ route('patients.index') }}"
-                           class="btn btn-outline-secondary btn-sm">
+                        <a
+                            href="{{ route('patients.index') }}"
+                            class="btn btn-outline-light"
+                        >
                             ← Back
                         </a>
 
                     </div>
 
+                </div>
+
+            </div>
+
+            <div class="card-body p-4">
+
+                <div class="row g-4">
+
+                    {{-- BASIC INFORMATION --}}
+                    <div class="col-lg-6">
+
+                        <div class="card border-0 shadow-sm rounded-4 h-100">
+
+                            <div class="card-header bg-light">
+
+                                <h5 class="mb-0">
+
+                                    👤 Personal Information
+
+                                </h5>
+
+                            </div>
+
+                            <div class="card-body">
+
+                                <table class="table table-borderless">
+
+                                    <tr>
+                                        <th width="35%">Full Name</th>
+                                        <td>
+                                            {{ $patient->first_name }}
+                                            {{ $patient->last_name }}
+                                        </td>
+                                    </tr>
+
+                                    <tr>
+                                        <th>Gender</th>
+                                        <td>{{ $patient->gender }}</td>
+                                    </tr>
+
+                                    <tr>
+                                        <th>Age</th>
+                                        <td>{{ $patient->age ?? 'N/A' }}</td>
+                                    </tr>
+
+                                    <tr>
+                                        <th>Patient Code</th>
+                                        <td>{{ $patient->patient_code }}</td>
+                                    </tr>
+
+                                </table>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    {{-- CONTACT INFORMATION --}}
+                    <div class="col-lg-6">
+
+                        <div class="card border-0 shadow-sm rounded-4 h-100">
+
+                            <div class="card-header bg-light">
+
+                                <h5 class="mb-0">
+
+                                    📞 Contact Information
+
+                                </h5>
+
+                            </div>
+
+                            <div class="card-body">
+
+                                <table class="table table-borderless">
+
+                                    <tr>
+                                        <th width="35%">Phone</th>
+                                        <td>{{ $patient->phone ?? 'N/A' }}</td>
+                                    </tr>
+
+                                    <tr>
+                                        <th>Email</th>
+                                        <td>{{ $patient->email ?? 'N/A' }}</td>
+                                    </tr>
+
+                                    <tr>
+                                        <th>Address</th>
+                                        <td>{{ $patient->address ?? 'N/A' }}</td>
+                                    </tr>
+
+                                </table>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    {{-- REGISTRATION --}}
+                    <div class="col-lg-6">
+
+                        <div class="card border-0 shadow-sm rounded-4">
+
+                            <div class="card-header bg-light">
+
+                                <h5 class="mb-0">
+
+                                    📅 Registration Details
+
+                                </h5>
+
+                            </div>
+
+                            <div class="card-body">
+
+                                <table class="table table-borderless">
+
+                                    <tr>
+                                        <th width="35%">Registered</th>
+                                        <td>
+                                            {{ $patient->created_at->format('d M Y') }}
+                                        </td>
+                                    </tr>
+
+                                    <tr>
+                                        <th>Time</th>
+                                        <td>
+                                            {{ $patient->created_at->format('h:i A') }}
+                                        </td>
+                                    </tr>
+
+                                    <tr>
+                                        <th>Status</th>
+                                        <td>
+                                            <span class="badge bg-success">
+                                                Active
+                                            </span>
+                                        </td>
+                                    </tr>
+
+                                </table>
+
+                            </div>
+
+                        </div>
+
+                    </div>
                 </div>
 
             </div>

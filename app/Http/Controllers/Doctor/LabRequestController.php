@@ -9,6 +9,8 @@ use App\Models\LabRequest;
 use App\Models\LabRequestItem;
 use App\Models\LabTest;
 use Illuminate\Http\Request;
+use App\Helpers\NotificationHelper;
+use Illuminate\Support\Facades\DB;
 
 class LabRequestController extends Controller
 {
@@ -62,7 +64,6 @@ class LabRequestController extends Controller
         Encounter $encounter
     )
     {
-
         $request->validate([
 
             'tests' => 'required|array|min:1',
@@ -71,79 +72,113 @@ class LabRequestController extends Controller
 
         ]);
 
-        $selectedTests = collect();
+        DB::beginTransaction();
 
-        foreach ($categories = LabCategory::with(
-            'tests.service'
-        )->get() as $category) {
+        try {
 
-            foreach ($category->tests as $test) {
+            /*
+            |--------------------------------------------------------------------------
+            | Get selected tests directly
+            |--------------------------------------------------------------------------
+            */
 
-                if (
-                    in_array(
-                        $test->id,
-                        $request->tests
-                    )
-                ) {
+            $selectedTests = LabTest::with('service')
+                ->whereIn('id', $request->tests)
+                ->get();
 
-                    $selectedTests->push(
-                        $test
-                    );
-                }
-            }
-        }
 
-        $total = $selectedTests->sum(function($test){
+            /*
+            |--------------------------------------------------------------------------
+            | Calculate total price
+            |--------------------------------------------------------------------------
+            */
 
-            return optional(
-                $test->service
-            )->price ?? 0;
+            $total = $selectedTests->sum(function ($test) {
 
-        });
+                return $test->service?->price ?? 0;
 
-        $labRequest = LabRequest::create([
+            });
 
-            'encounter_id' => $encounter->id,
 
-            'patient_id' => $encounter->patient_id,
+            /*
+            |--------------------------------------------------------------------------
+            | Create lab request
+            |--------------------------------------------------------------------------
+            */
 
-            'doctor_id' => auth()->id(),
+            $labRequest = LabRequest::create([
 
-            'total_cost' => $total,
+                'encounter_id' => $encounter->id,
 
-            'status' => 'pending'
+                'patient_id' => $encounter->patient_id,
 
-        ]);
+                'doctor_id' => auth()->id(),
 
-        foreach(
-            $selectedTests
-            as $test
-        ){
+                'total_cost' => $total,
 
-            $labRequest
-                ->items()
-                ->create([
+                'status' => 'pending'
+
+            ]);
+
+
+            /*
+            |--------------------------------------------------------------------------
+            | Create request items
+            |--------------------------------------------------------------------------
+            */
+
+            foreach ($selectedTests as $test) {
+
+                $labRequest->items()->create([
 
                     'lab_test_id' => $test->id,
 
-                    'price' => optional(
-                            $test->service
-                        )->price ?? 0
+                    'price' => $test->service?->price ?? 0
 
                 ]);
-        }
+            }
 
-        return redirect()
-            ->route(
-                'doctor.patients.history',
-                $encounter->patient_id
-            )
-            ->with(
-                'success',
-                'Laboratory request created successfully.'
+
+            /*
+            |--------------------------------------------------------------------------
+            | Send notification to cashier
+            |--------------------------------------------------------------------------
+            */
+
+            NotificationHelper::sendToRole(
+                'cashier',
+                'New Lab Request',
+                'Doctor created a new laboratory payment request.',
+                route('cashier.lab.index')
             );
-    }
 
+
+            DB::commit();
+
+
+            return redirect()
+                ->route(
+                    'doctor.patients.history',
+                    $encounter->patient_id
+                )
+                ->with(
+                    'success',
+                    'Laboratory request created successfully.'
+                );
+
+        } catch (\Exception $e) {
+
+            DB::rollBack();
+
+            return back()->with(
+
+                'error',
+
+                $e->getMessage()   // temporary for debugging
+
+            );
+        }
+    }
 
 
     public function show(

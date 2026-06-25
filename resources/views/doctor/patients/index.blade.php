@@ -1,5 +1,3 @@
-{{-- resources/views/doctor/patients/index.blade.php --}}
-
 <x-layout>
 
     <div class="container-fluid mt-3">
@@ -21,7 +19,92 @@
 
         </div>
 
+
+        <!-- SEARCH -->
+
+        <div class="card border-0 shadow-sm mb-3">
+
+            <div class="card-body">
+
+                <form method="GET"
+                      action="{{ route('doctor.patients') }}">
+
+                    <div class="row g-2">
+
+                        <div class="col-md-4">
+
+                            <input type="text"
+                                   name="search"
+                                   class="form-control"
+                                   placeholder="Search patient name, code..."
+                                   value="{{ request('search') }}">
+
+                        </div>
+
+
+                        <div class="col-md-3">
+
+                            <select name="gender"
+                                    class="form-control">
+
+                                <option value="">
+                                    All Gender
+                                </option>
+
+                                <option value="Male"
+                                    {{ request('gender') == 'Male' ? 'selected' : '' }}>
+
+                                    Male
+
+                                </option>
+
+                                <option value="Female"
+                                    {{ request('gender') == 'Female' ? 'selected' : '' }}>
+
+                                    Female
+
+                                </option>
+
+                            </select>
+
+                        </div>
+
+
+                        <div class="col-md-2">
+
+                            <button class="btn btn-primary w-100">
+
+                                <i class="fa fa-search"></i>
+
+                                Search
+
+                            </button>
+
+                        </div>
+
+
+                        <div class="col-md-2">
+
+                            <a href="{{ route('doctor.patients') }}"
+                               class="btn btn-secondary w-100">
+
+                                Reset
+
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                </form>
+
+            </div>
+
+        </div>
+
+
         <!-- TABLE -->
+
         <div class="card border-0 shadow-sm">
 
             <div class="card-body p-0">
@@ -35,69 +118,132 @@
                         <tr>
 
                             <th>Patient</th>
+
                             <th>Code</th>
+
                             <th>Latest Symptoms</th>
+
                             <th>Status</th>
-                            <th width="180">Actions</th>
+
+                            <th width="180">
+
+                                Actions
+
+                            </th>
 
                         </tr>
 
                         </thead>
+
 
                         <tbody>
 
                         @forelse($patients as $patient)
 
                             @php
-                                $latest = $patient->records->last();
+
+                                // latest patient record
+                                $latestRecord =
+                                    $patient->records->last();
+
+                                // latest encounter
+                                $latestEncounter =
+                                    $patient->encounters->last();
+
+                                // latest diagnosis
+                                $latestDiagnosis = null;
+
+                                if($latestEncounter){
+
+                                    $latestDiagnosis =
+                                        $latestEncounter
+                                        ->diagnoses
+                                        ->last();
+
+                                }
+
                             @endphp
 
+
                             <tr>
+
+                                <!-- PATIENT -->
 
                                 <td>
 
                                     <div class="fw-semibold">
+
                                         {{ $patient->first_name }}
+
                                         {{ $patient->last_name }}
+
                                     </div>
 
                                     <small class="text-muted">
+
                                         {{ $patient->gender }}
+
                                     </small>
 
                                 </td>
 
+
+                                <!-- CODE -->
+
                                 <td>
+
                                     {{ $patient->patient_code }}
-                                </td>
-
-                                <td>
-
-                                    {{ \Illuminate\Support\Str::limit($latest->symptoms, 40) }}
 
                                 </td>
 
+
+                                <!-- SYMPTOMS -->
+
                                 <td>
 
-                                    @if($latest->diagnosis)
+                                    {{ $latestRecord
+                                        ? \Illuminate\Support\Str::limit(
+                                            $latestRecord->symptoms,
+                                            40
+                                          )
+                                        : '-'
+                                    }}
+
+                                </td>
+
+
+                                <!-- STATUS -->
+
+                                <td>
+
+                                    @if($latestDiagnosis)
 
                                         <span class="badge bg-success">
+
                                             Diagnosed
+
                                         </span>
 
                                     @else
 
                                         <span class="badge bg-warning text-dark">
+
                                             Waiting Diagnosis
+
                                         </span>
 
                                     @endif
 
                                 </td>
 
+
+                                <!-- ACTIONS -->
+
                                 <td>
 
                                     <div class="d-flex gap-1">
+
+                                        <!-- History -->
 
                                         <a href="{{ route('doctor.history', $patient->id) }}"
                                            class="btn btn-sm btn-primary">
@@ -105,14 +251,17 @@
                                             <i class="fa fa-folder-open"></i>
 
                                         </a>
-                                        <!-- LAB REQUEST -->
-                                        <a href="{{ route('doctor.lab.create', $patient->id) }}"
-                                           class="btn btn-sm btn-success"
-                                           title="Lab Request">
 
-                                            <i class="fa fa-flask"></i>
 
-                                        </a>
+                                        <!-- Lab -->
+
+{{--                                        <a href="{{ route('doctor.lab.create', $patient->id) }}"--}}
+{{--                                           class="btn btn-sm btn-success"--}}
+{{--                                           title="Lab Request">--}}
+
+{{--                                            <i class="fa fa-flask"></i>--}}
+
+{{--                                        </a>--}}
 
                                     </div>
 
@@ -140,7 +289,29 @@
                     </table>
 
                 </div>
+                <div class="card-footer d-flex justify-content-between align-items-center">
 
+                    <small class="text-muted">
+
+                        Showing
+
+                        {{ $patients->firstItem() }}
+
+                        to
+
+                        {{ $patients->lastItem() }}
+
+                        of
+
+                        {{ $patients->total() }}
+
+                        patients
+
+                    </small>
+
+                    {{ $patients->links() }}
+
+                </div>
             </div>
 
         </div>

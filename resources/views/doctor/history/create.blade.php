@@ -2,360 +2,522 @@
 
     <div class="container-fluid py-4">
 
-        <div class="card shadow border-0 rounded-4">
+        {{-- ERROR MESSAGE --}}
+        @if ($errors->any())
 
-            <div class="card-header bg-info text-white">
+            <div class="alert alert-danger shadow-sm">
 
-                <h4>
+                <strong>Please fix the following errors:</strong>
 
-                    History & Physical Examination
+                <ul class="mb-0 mt-2">
 
-                </h4>
+                    @foreach ($errors->all() as $error)
 
-                <small>
+                        <li>{{ $error }}</li>
 
-                    {{ $encounter->patient->first_name }}
+                    @endforeach
 
-                    {{ $encounter->patient->last_name }}
-
-                </small>
+                </ul>
 
             </div>
 
-            <div class="card-body">
+        @endif
 
-                <form
-                    method="POST"
-                    action="{{ route(
+        {{-- PATIENT HEADER --}}
+        <div class="card border-0 shadow-sm mb-4">
 
-'doctor.history.store',
+            <div class="card-body bg-primary text-white">
 
-$encounter->id
+                <div class="row align-items-center">
 
-) }}"
+                    <div class="col-md-6">
+
+                        <h3 class="fw-bold mb-1">
+
+                            {{ $encounter->patient->first_name }}
+                            {{ $encounter->patient->last_name }}
+
+                        </h3>
+
+                        <p class="mb-0">
+
+                            Encounter #{{ $encounter->id }}
+
+                        </p>
+
+                    </div>
+
+                    <div class="col-md-6 text-md-end">
+
+                        <div>
+
+                            Visit Date:
+                            {{ $encounter->visit_date }}
+
+                        </div>
+
+                        <div>
+
+                            Patient Code:
+                            {{ $encounter->patient->patient_code }}
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <form
+            method="POST"
+            action="{{ route('doctor.history.store',$encounter->id) }}"
+        >
+
+            @csrf
+
+            {{-- TABS --}}
+            <ul class="nav nav-tabs mb-4">
+
+                <li class="nav-item">
+
+                    <button
+                        class="nav-link active"
+                        data-bs-toggle="tab"
+                        data-bs-target="#history"
+                        type="button"
+                    >
+                        History
+                    </button>
+
+                </li>
+
+                <li class="nav-item">
+
+                    <button
+                        class="nav-link"
+                        data-bs-toggle="tab"
+                        data-bs-target="#examination"
+                        type="button"
+                    >
+                        Physical Examination
+                    </button>
+
+                </li>
+
+                <li class="nav-item">
+
+                    <button
+                        class="nav-link"
+                        data-bs-toggle="tab"
+                        data-bs-target="#plan"
+                        type="button"
+                    >
+                        Treatment Plan
+                    </button>
+
+                </li>
+
+            </ul>
+
+            <div class="tab-content">
+
+                {{-- HISTORY --}}
+                <div
+                    class="tab-pane fade show active"
+                    id="history"
                 >
 
-                    @csrf
+                    <div class="card border-0 shadow-sm mb-4">
 
-                    <table class="table table-bordered">
+                        <div class="card-header bg-info text-white">
 
-                        <tr>
+                            <h5 class="mb-0">
 
-                            <th width="30%">
+                                Clinical History
 
-                                History Notes
+                            </h5>
 
-                            </th>
+                        </div>
 
-                            <td>
+                        <div class="card-body">
 
-<textarea
-    name="history_notes"
-    rows="6"
-    class="form-control"
->
+                            <div class="mb-3">
 
-{{ old(
+                                <label class="form-label">
 
-'history_notes',
+                                    History Notes
 
-optional(
-$encounter->history
-)->history_notes
+                                </label>
 
-) }}
+                                <textarea
+                                    name="history_notes"
+                                    rows="6"
+                                    class="form-control"
+                                >{{ old(
+                                    'history_notes',
+                                    optional($encounter->history)->history_notes
+                                ) }}</textarea>
 
-</textarea>
+                            </div>
 
-                            </td>
+                            <div>
 
-                        </tr>
+                                <label class="form-label">
 
-                        <tr>
+                                    Allergies
 
-                            <th>
-
-                                Allergies
-
-                            </th>
-
-                            <td>
+                                </label>
 
                                 <input
                                     type="text"
                                     name="allergies"
                                     class="form-control"
                                     value="{{ old(
-
-'allergies',
-
-optional(
-$encounter->history
-)->allergies
-
-) }}"
+                                        'allergies',
+                                        optional($encounter->history)->allergies
+                                    ) }}"
                                 >
 
-                            </td>
+                            </div>
 
-                        </tr>
-
-                        <tr class="table-light">
-
-                            <th colspan="2">
-
-                                Physical Examination
-
-                            </th>
-
-                        </tr>
-
-                        <tr>
-
-                            <th>
-
-                                General Appearance
-
-                            </th>
-
-                            <td>
-
-                                <input
-                                    type="text"
-                                    name="general_appearance"
-                                    class="form-control"
-                                    value="{{ optional(
-$encounter->history
-)->general_appearance }}"
-                                >
-
-                            </td>
-
-                        </tr>
-
-                        <tr>
-
-                            <th>
-
-                                Lymphoglandular System
-
-                            </th>
-
-                            <td>
-
-                                <input
-                                    type="text"
-                                    name="lymphoglandular_system"
-                                    class="form-control"
-                                    value="{{ optional(
-$encounter->history
-)->lymphoglandular_system }}"
-                                >
-
-                            </td>
-
-                        </tr>
-
-                        <tr>
-
-                            <th>
-
-                                Respiratory System
-
-                            </th>
-
-                            <td>
-
-<textarea
-    name="respiratory_system"
-    class="form-control"
-    rows="2"
->{{ optional(
-$encounter->history
-)->respiratory_system }}</textarea>
-
-                            </td>
-
-                        </tr>
-
-                        <tr>
-
-                            <th>
-
-                                Cardiovascular System
-
-                            </th>
-
-                            <td>
-
-<textarea
-    name="cardiovascular_system"
-    class="form-control"
-    rows="2"
->{{ optional(
-$encounter->history
-)->cardiovascular_system }}</textarea>
-
-                            </td>
-
-                        </tr>
-
-                        <tr>
-
-                            <th>
-
-                                Abdomen & Pelvis
-
-                            </th>
-
-                            <td>
-
-                                <input
-                                    type="text"
-                                    name="abdomen_pelvis"
-                                    class="form-control"
-                                    value="{{ optional(
-$encounter->history
-)->abdomen_pelvis }}"
-                                >
-
-                            </td>
-
-                        </tr>
-
-                        <tr>
-
-                            <th>
-
-                                Genitourinary System
-
-                            </th>
-
-                            <td>
-
-                                <input
-                                    type="text"
-                                    name="genitourinary_system"
-                                    class="form-control"
-                                    value="{{ optional(
-$encounter->history
-)->genitourinary_system }}"
-                                >
-
-                            </td>
-
-                        </tr>
-
-                        <tr>
-
-                            <th>
-
-                                Musculoskeletal System
-
-                            </th>
-
-                            <td>
-
-                                <input
-                                    type="text"
-                                    name="musculoskeletal_system"
-                                    class="form-control"
-                                    value="{{ optional(
-$encounter->history
-)->musculoskeletal_system }}"
-                                >
-
-                            </td>
-
-                        </tr>
-
-                        <tr>
-
-                            <th>
-
-                                Integumentary System
-
-                            </th>
-
-                            <td>
-
-                                <input
-                                    type="text"
-                                    name="integumentary_system"
-                                    class="form-control"
-                                    value="{{ optional(
-$encounter->history
-)->integumentary_system }}"
-                                >
-
-                            </td>
-
-                        </tr>
-
-                        <tr>
-
-                            <th>
-
-                                Nervous System
-
-                            </th>
-
-                            <td>
-
-                                <input
-                                    type="text"
-                                    name="nervous_system"
-                                    class="form-control"
-                                    value="{{ optional(
-$encounter->history
-)->nervous_system }}"
-                                >
-
-                            </td>
-
-                        </tr>
-
-                        <tr>
-
-                            <th>
-
-                                Plan
-
-                            </th>
-
-                            <td>
-
-<textarea
-    name="plan"
-    rows="4"
-    class="form-control"
->{{ optional(
-$encounter->history
-)->plan }}</textarea>
-
-                            </td>
-
-                        </tr>
-
-                    </table>
-
-                    <div class="text-end">
-
-                        <button
-                            class="btn btn-success"
-                        >
-
-                            Save Examination
-
-                        </button>
+                        </div>
 
                     </div>
 
-                </form>
+                </div>
+
+                {{-- EXAMINATION --}}
+                <div
+                    class="tab-pane fade"
+                    id="examination"
+                >
+
+                    <div class="row">
+
+                        <div class="col-md-6">
+
+                            <div class="card shadow-sm mb-4">
+
+                                <div class="card-header bg-light">
+
+                                    General Appearance
+
+                                </div>
+
+                                <div class="card-body">
+
+                                    <input
+                                        type="text"
+                                        name="general_appearance"
+                                        class="form-control"
+                                        value="{{ old(
+                                            'general_appearance',
+                                            optional($encounter->history)->general_appearance
+                                        ) }}"
+                                    >
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <div class="card shadow-sm mb-4">
+
+                                <div class="card-header bg-light">
+
+                                    Lymphoglandular System
+
+                                </div>
+
+                                <div class="card-body">
+
+                                    <input
+                                        type="text"
+                                        name="lymphoglandular_system"
+                                        class="form-control"
+                                        value="{{ old(
+                                            'lymphoglandular_system',
+                                            optional($encounter->history)->lymphoglandular_system
+                                        ) }}"
+                                    >
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <div class="card shadow-sm mb-4">
+
+                                <div class="card-header bg-light">
+
+                                    Respiratory System
+
+                                </div>
+
+                                <div class="card-body">
+
+                                    <textarea
+                                        name="respiratory_system"
+                                        rows="4"
+                                        class="form-control"
+                                    >{{ old(
+                                        'respiratory_system',
+                                        optional($encounter->history)->respiratory_system
+                                    ) }}</textarea>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <div class="card shadow-sm mb-4">
+
+                                <div class="card-header bg-light">
+
+                                    Cardiovascular System
+
+                                </div>
+
+                                <div class="card-body">
+
+                                    <textarea
+                                        name="cardiovascular_system"
+                                        rows="4"
+                                        class="form-control"
+                                    >{{ old(
+                                        'cardiovascular_system',
+                                        optional($encounter->history)->cardiovascular_system
+                                    ) }}</textarea>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <div class="card shadow-sm mb-4">
+
+                                <div class="card-header bg-light">
+
+                                    Abdomen & Pelvis
+
+                                </div>
+
+                                <div class="card-body">
+
+                                    <input
+                                        type="text"
+                                        name="abdomen_pelvis"
+                                        class="form-control"
+                                        value="{{ old(
+                                            'abdomen_pelvis',
+                                            optional($encounter->history)->abdomen_pelvis
+                                        ) }}"
+                                    >
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <div class="card shadow-sm mb-4">
+
+                                <div class="card-header bg-light">
+
+                                    Genitourinary System
+
+                                </div>
+
+                                <div class="card-body">
+
+                                    <input
+                                        type="text"
+                                        name="genitourinary_system"
+                                        class="form-control"
+                                        value="{{ old(
+                                            'genitourinary_system',
+                                            optional($encounter->history)->genitourinary_system
+                                        ) }}"
+                                    >
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <div class="card shadow-sm mb-4">
+
+                                <div class="card-header bg-light">
+
+                                    Musculoskeletal System
+
+                                </div>
+
+                                <div class="card-body">
+
+                                    <input
+                                        type="text"
+                                        name="musculoskeletal_system"
+                                        class="form-control"
+                                        value="{{ old(
+                                            'musculoskeletal_system',
+                                            optional($encounter->history)->musculoskeletal_system
+                                        ) }}"
+                                    >
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-6">
+
+                            <div class="card shadow-sm mb-4">
+
+                                <div class="card-header bg-light">
+
+                                    Integumentary System
+
+                                </div>
+
+                                <div class="card-body">
+
+                                    <input
+                                        type="text"
+                                        name="integumentary_system"
+                                        class="form-control"
+                                        value="{{ old(
+                                            'integumentary_system',
+                                            optional($encounter->history)->integumentary_system
+                                        ) }}"
+                                    >
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-12">
+
+                            <div class="card shadow-sm mb-4">
+
+                                <div class="card-header bg-light">
+
+                                    Nervous System
+
+                                </div>
+
+                                <div class="card-body">
+
+                                    <input
+                                        type="text"
+                                        name="nervous_system"
+                                        class="form-control"
+                                        value="{{ old(
+                                            'nervous_system',
+                                            optional($encounter->history)->nervous_system
+                                        ) }}"
+                                    >
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                {{-- PLAN --}}
+                <div
+                    class="tab-pane fade"
+                    id="plan"
+                >
+
+                    <div class="card border-0 shadow-sm">
+
+                        <div class="card-header bg-success text-white">
+
+                            <h5 class="mb-0">
+
+                                Treatment Plan
+
+                            </h5>
+
+                        </div>
+
+                        <div class="card-body">
+
+                            <textarea
+                                name="plan"
+                                rows="8"
+                                class="form-control"
+                            >{{ old(
+                                'plan',
+                                optional($encounter->history)->plan
+                            ) }}</textarea>
+
+                        </div>
+
+                    </div>
+
+                </div>
 
             </div>
 
-        </div>
+            {{-- STICKY FOOTER --}}
+            <div
+                class="card mt-4 border-0 shadow-sm"
+            >
+
+                <div class="card-body text-end">
+
+                    <a
+                        href="{{ url()->previous() }}"
+                        class="btn btn-secondary"
+                    >
+
+                        Cancel
+
+                    </a>
+
+                    <button
+                        type="submit"
+                        class="btn btn-success"
+                    >
+
+                        Save Examination
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        </form>
 
     </div>
 

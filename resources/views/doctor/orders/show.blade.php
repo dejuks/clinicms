@@ -4,72 +4,158 @@
 
         <div class="card shadow border-0">
 
-            <div class="card-header
-bg-success text-white">
+            <div class="card-header bg-primary text-white">
 
-                <h4>
-
-                    Order Sheet Detail
-
-                </h4>
+                <h4>Order Details</h4>
 
             </div>
 
             <div class="card-body">
 
-                <h5>
+                <table class="table table-bordered">
 
-                    Patient:
+                    <tr>
+                        <th>Patient</th>
+                        <td>
+                            {{ $order->encounter->patient->first_name }}
+                            {{ $order->encounter->patient->last_name }}
+                        </td>
+                    </tr>
 
-                    {{ $order->encounter->patient->first_name }}
+                    <tr>
+                        <th>Doctor</th>
+                        <td>
+                            Dr. {{ $order->doctor->first_name }}
+                        </td>
+                    </tr>
 
-                    {{ $order->encounter->patient->last_name }}
+                    <tr>
+                        <th>Nurse</th>
+                        <td>
+                            {{ optional($order->nurse)->first_name }}
+                        </td>
+                    </tr>
 
-                </h5>
+                    <tr>
+                        <th>Order Date</th>
+                        <td>
+                            {{ $order->order_date }}
+                        </td>
+                    </tr>
 
-                <hr>
+                    <tr>
+                        <th>Order Instructions</th>
+                        <td>
+                            {{ $order->order_text }}
+                        </td>
+                    </tr>
 
-                <p>
+                    <tr>
+                        <th>Amount</th>
+                        <td>
+                            {{ number_format($order->amount,2) }} ETB
+                        </td>
+                    </tr>
 
-                    <strong>Date:</strong>
+                    <tr>
+                        <th>Payment Status</th>
+                        <td>
 
-                    {{ $order->order_date }}
+                            @if($order->payment_status == 'paid')
 
-                </p>
+                                <span class="badge bg-success">
 
-                <p>
+                                    Paid
 
-                    <strong>Doctor:</strong>
+                                </span>
 
-                    Dr.
+                            @else
 
-                    {{ $order->doctor->first_name }}
+                                <span class="badge bg-danger">
 
-                </p>
+                                    Unpaid
 
-                <p>
+                                </span>
 
-                    <strong>Nurse:</strong>
+                            @endif
 
-                    {{ optional(
-                    $order->nurse
-                    )->first_name }}
+                        </td>
+                    </tr>
 
-                </p>
+                    <tr>
+                        <th>Order Status</th>
+                        <td>
 
-                <hr>
+                            {{ ucfirst($order->status) }}
 
-                <h5>
+                        </td>
+                    </tr>
 
-                    Clinical Orders
+                </table>
 
-                </h5>
 
-                <pre>
+                {{-- ACTIONS --}}
 
-{{ $order->order_text }}
+                <div class="mt-4">
 
-</pre>
+                    {{-- waiting payment --}}
+                    @if($order->payment_status != 'paid')
+
+                        <button
+                            class="btn btn-secondary"
+                            disabled
+                        >
+                            Waiting Payment
+                        </button>
+
+
+                        {{-- start work --}}
+                    @elseif($order->status == 'pending' || $order->status == 'assigned')
+
+                        <form method="POST"
+                              action="{{ route('nurse.orders.start',$order->id) }}">
+
+                            @csrf
+
+                            <button class="btn btn-warning">
+
+                                Start Order
+
+                            </button>
+
+                        </form>
+
+
+                        {{-- complete work --}}
+                    @elseif($order->status == 'in_progress')
+
+                        <form method="POST"
+                              action="{{ route('nurse.orders.complete',$order->id) }}">
+
+                            @csrf
+
+                            <button class="btn btn-success">
+
+                                Mark Completed
+
+                            </button>
+
+                        </form>
+
+
+                        {{-- finished --}}
+                    @elseif($order->status == 'completed')
+
+                        <button
+                            class="btn btn-success"
+                            disabled
+                        >
+                            Completed
+                        </button>
+
+                    @endif
+
+                </div>
 
             </div>
 

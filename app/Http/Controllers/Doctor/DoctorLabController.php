@@ -9,19 +9,37 @@ use Illuminate\Http\Request;
 class DoctorLabController extends Controller
 {
     //
-    public function results()
+    public function results(Request $request)
     {
         $requests = LabRequest::with([
-
             'patient',
+            'doctor',
             'items.labTest',
             'laboratoryResults'
-
         ])
-            ->where('doctor_id',auth()->id())
-            ->where('status','completed')
+            ->where('doctor_id', auth()->id())
+            ->where('status', 'completed')
+
+            ->when($request->search, function ($query) use ($request) {
+
+                $query->where(function ($q) use ($request) {
+
+                    $q->where('id', 'like', '%' . $request->search . '%')
+
+                        ->orWhereHas('patient', function ($patient) use ($request) {
+
+                            $patient->where('first_name', 'like', '%' . $request->search . '%')
+                                ->orWhere('last_name', 'like', '%' . $request->search . '%');
+
+                        });
+
+                });
+
+            })
+
             ->latest()
-            ->paginate(15);
+            ->paginate(4)
+            ->withQueryString();   // keeps search when changing page
 
         return view(
             'doctor.lab.results',

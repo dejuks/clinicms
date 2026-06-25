@@ -145,48 +145,28 @@
 
                             <tbody>
 
-                            @forelse($records as $encounter)
+                            @forelse($patientRecords as $record)
 
                                 <tr>
 
                                     <td>
-
-                                        {{ \Carbon\Carbon::parse(
-                                        $encounter->visit_date
-                                        )->format('d M Y') }}
-
+                                        {{ $record->created_at->format('d M Y h:i A') }}
                                     </td>
 
                                     <td>
-
-                                        {{ optional(
-                                        $encounter->history
-                                        )->temperature }}
-
+                                        {{ $record->temperature }}
                                     </td>
 
                                     <td>
-
-                                        {{ optional(
-                                        $encounter->history
-                                        )->blood_pressure }}
-
+                                        {{ $record->blood_pressure }}
                                     </td>
 
                                     <td>
-
-                                        {{ optional(
-                                        $encounter->history
-                                        )->pulse }}
-
+                                        {{ $record->pulse }}
                                     </td>
 
                                     <td>
-
-                                        {{ optional(
-                                        $encounter->history
-                                        )->symptoms }}
-
+                                        {{ $record->symptoms }}
                                     </td>
 
                                 </tr>
@@ -198,7 +178,7 @@
                                     <td colspan="5"
                                         class="text-center text-muted">
 
-                                        No History Records
+                                        No Patient Records Found
 
                                     </td>
 
@@ -236,7 +216,7 @@
                                 <th>General</th>
                                 <th>Cardiovascular</th>
                                 <th>Respiratory</th>
-                                <th>Neurological</th>
+                                <th>Allergies</th>
 
                             </tr>
 
@@ -257,32 +237,32 @@
                                     <td>
 
                                         {{ optional(
-                                        $encounter->examination
-                                        )->general_appearance }}
+                                        $encounter->history
+                                        )->history_notes }}
 
                                     </td>
 
                                     <td>
 
                                         {{ optional(
-                                        $encounter->examination
-                                        )->cardiovascular }}
+                                        $encounter->history
+                                        )->cardiovascular_system }}
 
                                     </td>
 
                                     <td>
 
                                         {{ optional(
-                                        $encounter->examination
-                                        )->respiratory }}
+                                        $encounter->history
+                                        )->respiratory_system }}
 
                                     </td>
 
                                     <td>
 
                                         {{ optional(
-                                        $encounter->examination
-                                        )->neurological }}
+                                        $encounter->history
+                                        )->allergies }}
 
                                     </td>
 
@@ -318,11 +298,7 @@
 
                             </strong>
 
-                            <a
-                                href="{{ route(
-                'doctor.orders.create',
-                $encounter->id
-            ) }}"
+                            <a href="{{ route('doctor.orders.create',$encounter->id) }}"
                                 class="btn btn-dark btn-sm"
                             >
 
@@ -370,189 +346,220 @@
 
                 @forelse($records as $encounter)
 
-                    @foreach($encounter->labRequests as $lab)
+                    <div class="card shadow border-0 mb-4">
 
-                        <div class="card shadow border-0 mb-3">
+                        <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
 
-                            <div
-                                class="card-header bg-light text-dark d-flex justify-content-between align-items-center"
-                            >
+                            <div>
 
-                                <div>
-
-                                    <strong>
-
-                                        Lab Request #{{ $lab->id }}
-
-                                    </strong>
-
-                                    |
+                                <strong>
 
                                     Encounter #{{ $encounter->id }}
 
-                                    |
-
-                                    <span class="badge bg-light text-dark">
-
-            {{ ucfirst($lab->status) }}
-
-        </span>
-
-                                    <br>
-
-                                    <small class="text-dark">
-
-                                        Requested:
-                                        {{ \Carbon\Carbon::parse($lab->created_at)->format('d M Y h:i A') }}
-
-                                    </small>
-
-                                </div>
-
-                                <button
-                                    class="btn btn-light btn-sm"
-                                    data-bs-toggle="collapse"
-                                    data-bs-target="#labRequest{{ $lab->id }}"
-                                >
-                                    View Details
-
-                                </button>
+                                </strong>
 
                             </div>
 
-                            <div
-                                id="labRequest{{ $lab->id }}"
-                                class="collapse"
-                            >
+                            @if($encounter->labRequests->count() == 0)
 
-                                <div class="card-body">
+                                <a
+                                    href="{{ route('doctor.lab.create',$encounter->id) }}"
+                                    class="btn btn-light btn-sm"
+                                >
 
-                                    <div class="row mb-3">
+                                    🧪 Create Lab Request
 
-                                        <div class="col-md-3">
+                                </a>
 
-                                            <strong>Request ID:</strong>
+                            @else
 
-                                            {{ $lab->id }}
+                                <span class="badge bg-success">
+
+                        {{ $encounter->labRequests->count() }}
+                        Request(s)
+
+                    </span>
+
+                            @endif
+
+                        </div>
+
+                        <div class="card-body">
+
+                            @forelse($encounter->labRequests as $lab)
+
+                                <div class="card border mb-3">
+
+                                    <div
+                                        class="card-header bg-light d-flex justify-content-between align-items-center"
+                                    >
+
+                                        <div>
+
+                                            <strong>
+
+                                                Lab Request #{{ $lab->id }}
+
+                                            </strong>
+
+                                            <br>
+
+                                            <small class="text-muted">
+
+                                                Requested:
+                                                {{ $lab->created_at->format('d M Y h:i A') }}
+
+                                            </small>
 
                                         </div>
 
-                                        <div class="col-md-3">
+                                        <div>
 
-                                            <strong>Status:</strong>
+                                <span class="badge bg-primary">
 
-                                            {{ ucfirst($lab->status) }}
+                                    {{ ucfirst($lab->status) }}
 
-                                        </div>
+                                </span>
 
-                                        <div class="col-md-3">
+                                            <button
+                                                class="btn btn-outline-secondary btn-sm ms-2"
+                                                data-bs-toggle="collapse"
+                                                data-bs-target="#lab{{ $lab->id }}"
+                                            >
 
-                                            <strong>Total Cost:</strong>
+                                                View Details
 
-                                            {{ number_format($lab->total_cost,2) }}
-                                            ETB
-
-                                        </div>
-
-                                        <div class="col-md-3">
-
-                                            <strong>Encounter:</strong>
-
-                                            #{{ $encounter->id }}
+                                            </button>
 
                                         </div>
 
                                     </div>
 
-                                    <table
-                                        class="table table-bordered table-hover"
+                                    <div
+                                        id="lab{{ $lab->id }}"
+                                        class="collapse"
                                     >
 
-                                        <thead class="table-light">
+                                        <div class="card-body">
 
-                                        <tr>
+                                            <div class="row mb-3">
 
-                                            <th>#</th>
+                                                <div class="col-md-3">
 
-                                            <th>Laboratory Test</th>
+                                                    <strong>ID:</strong>
 
-                                            <th>Price</th>
+                                                    {{ $lab->id }}
 
-                                        </tr>
+                                                </div>
 
-                                        </thead>
+                                                <div class="col-md-3">
 
-                                        <tbody>
+                                                    <strong>Status:</strong>
 
-                                        @forelse($lab->items as $item)
+                                                    {{ ucfirst($lab->status) }}
 
-                                            <tr>
+                                                </div>
 
-                                                <td>
+                                                <div class="col-md-3">
 
-                                                    {{ $loop->iteration }}
+                                                    <strong>Total:</strong>
 
-                                                </td>
-
-                                                <td>
-
-                                                    {{
-                                                        optional(
-                                                            $item->labTest
-                                                        )->name
-                                                        ?? 'N/A'
-                                                    }}
-
-                                                </td>
-
-                                                <td>
-
-                                                    {{
-                                                        number_format(
-                                                            $item->price,
-                                                            2
-                                                        )
-                                                    }}
+                                                    {{ number_format($lab->total_cost,2) }}
                                                     ETB
 
-                                                </td>
+                                                </div>
 
-                                            </tr>
+                                                <div class="col-md-3">
 
-                                        @empty
+                                                    <strong>Date:</strong>
 
-                                            <tr>
+                                                    {{ $lab->created_at->format('d M Y') }}
 
-                                                <td
-                                                    colspan="3"
-                                                    class="text-center text-muted"
-                                                >
+                                                </div>
 
-                                                    No Tests Found
+                                            </div>
 
-                                                </td>
+                                            <table class="table table-bordered">
 
-                                            </tr>
+                                                <thead>
 
-                                        @endforelse
+                                                <tr>
 
-                                        </tbody>
+                                                    <th>#</th>
+                                                    <th>Test</th>
+                                                    <th>Price</th>
 
-                                    </table>
+                                                </tr>
+
+                                                </thead>
+
+                                                <tbody>
+
+                                                @foreach($lab->items as $item)
+
+                                                    <tr>
+
+                                                        <td>
+
+                                                            {{ $loop->iteration }}
+
+                                                        </td>
+
+                                                        <td>
+
+                                                            {{
+                                                                optional(
+                                                                    $item->labTest
+                                                                )->name ?? 'N/A'
+                                                            }}
+
+                                                        </td>
+
+                                                        <td>
+
+                                                            {{
+                                                                number_format(
+                                                                    $item->price,
+                                                                    2
+                                                                )
+                                                            }}
+                                                            ETB
+
+                                                        </td>
+
+                                                    </tr>
+
+                                                @endforeach
+
+                                                </tbody>
+
+                                            </table>
+
+                                        </div>
+
+                                    </div>
 
                                 </div>
 
-                            </div>
+                            @empty
+
+                                <div class="alert alert-warning">
+
+                                    No laboratory request found for this encounter.
+
+                                </div>
+
+                            @endforelse
 
                         </div>
 
-                    @endforeach
+                    </div>
 
                 @empty
 
                     <div class="alert alert-warning">
 
-                        No Laboratory Requests Found.
+                        No encounters found.
 
                     </div>
 
@@ -564,168 +571,304 @@
 
             <div class="tab-pane fade" id="results">
 
-                @foreach($records as $encounter)
+                @forelse($records as $encounter)
 
-                    @foreach($encounter->labRequests as $lab)
+                    <div class="card shadow border-0 rounded-4 mb-4">
 
-                        @if($lab->results->count())
+                        <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
 
-                            <div class="card shadow border-0 mb-3">
+                            <div>
 
-                                <div
-                                    class="card-header bg-light text-dark d-flex justify-content-between align-items-center"
-                                >
+                                <strong>
 
-                                    <div>
+                                    Encounter #{{ $encounter->id }}
 
-                                        <div>
-
-                                            <strong>
-
-                                                Lab Result #{{ $lab->id }}
-
-                                            </strong>
-
-                                        </div>
-
-                                        <div>
-
-                                            Encounter #{{ $encounter->id }}
-
-                                            |
-
-                                            Status:
-                                            {{ ucfirst($lab->status) }}
-
-                                        </div>
-
-                                        <small>
-
-                                            Completed:
-                                            {{ $lab->completed_at
-                                                ? \Carbon\Carbon::parse($lab->completed_at)
-                                                    ->format('d M Y h:i A')
-                                                : 'Pending' }}
-
-                                        </small>
-
-                                    </div>
-
-                                    <button
-                                        class="btn btn-light btn-sm"
-                                        data-bs-toggle="collapse"
-                                        data-bs-target="#result{{ $lab->id }}"
-                                    >
-
-                                        View Details
-
-                                    </button>
-
-                                </div>
-
-                                <div
-                                    id="result{{ $lab->id }}"
-                                    class="collapse"
-                                >
-
-                                    <div class="card-body">
-
-                                        <table
-                                            class="table table-bordered table-hover"
-                                        >
-
-                                            <thead class="table-light">
-
-                                            <tr>
-
-                                                <th>#</th>
-
-                                                <th>Test</th>
-
-                                                <th>Result</th>
-
-                                                <th>Unit</th>
-
-                                                <th>Reference Range</th>
-
-                                                <th>Remarks</th>
-
-                                            </tr>
-
-                                            </thead>
-
-                                            <tbody>
-
-                                            @foreach($lab->results as $result)
-
-                                                <tr>
-
-                                                    <td>
-
-                                                        {{ $loop->iteration }}
-
-                                                    </td>
-
-                                                    <td>
-
-                                                        {{
-                                                            optional(
-                                                                optional(
-                                                                    $result->labRequestItem
-                                                                )->labTest
-                                                            )->name
-                                                            ?? 'N/A'
-                                                        }}
-
-                                                    </td>
-
-                                                    <td>
-
-                                                        <strong>
-
-                                                            {{ $result->result }}
-
-                                                        </strong>
-
-                                                    </td>
-
-                                                    <td>
-
-                                                        {{ $result->unit }}
-
-                                                    </td>
-
-                                                    <td>
-
-                                                        {{ $result->reference_range }}
-
-                                                    </td>
-
-                                                    <td>
-
-                                                        {{ $result->remarks }}
-
-                                                    </td>
-
-                                                </tr>
-
-                                            @endforeach
-
-                                            </tbody>
-
-                                        </table>
-
-                                    </div>
-
-                                </div>
+                                </strong>
 
                             </div>
 
-                        @endif
+                            @if($encounter->labRequests->count() == 0)
 
-                    @endforeach
+                                <a
+                                    href="{{ route('doctor.lab.create',$encounter->id) }}"
+                                    class="btn btn-light btn-sm"
+                                >
 
-                @endforeach
+                                    🧪 Create Lab Request
+
+                                </a>
+
+                            @endif
+
+                        </div>
+
+                        <div class="card-body">
+
+                            @php
+
+                                $hasResults = false;
+
+                            @endphp
+
+                            @foreach($encounter->labRequests as $lab)
+
+                                @if($lab->results->count())
+
+                                    @php
+
+                                        $hasResults = true;
+
+                                    @endphp
+
+                                    <div class="card border mb-3">
+
+                                        <div
+                                            class="card-header bg-light d-flex justify-content-between align-items-center"
+                                        >
+
+                                            <div>
+
+                                                <div>
+
+                                                    <strong>
+
+                                                        Lab Result #{{ $lab->id }}
+
+                                                    </strong>
+
+                                                </div>
+
+                                                <small class="text-muted">
+
+                                                    Requested:
+                                                    {{ $lab->created_at->format('d M Y h:i A') }}
+
+                                                </small>
+
+                                                <br>
+
+                                                <small class="text-muted">
+                                                    Completed:
+                                                    {{ $lab->completed_at
+                                                        ? \Carbon\Carbon::parse($lab->completed_at)->format('d M Y h:i A')
+                                                        : 'Pending'
+                                                    }}
+                                                </small>
+
+                                            </div>
+
+                                            <div>
+
+                                    <span class="badge bg-success">
+
+                                        {{ ucfirst($lab->status) }}
+
+                                    </span>
+
+                                                <button
+                                                    class="btn btn-outline-success btn-sm ms-2"
+                                                    data-bs-toggle="collapse"
+                                                    data-bs-target="#result{{ $lab->id }}"
+                                                >
+
+                                                    View Details
+
+                                                </button>
+
+                                            </div>
+
+                                        </div>
+
+                                        <div
+                                            id="result{{ $lab->id }}"
+                                            class="collapse"
+                                        >
+
+                                            <div class="card-body">
+
+                                                <div class="row mb-3">
+
+                                                    <div class="col-md-3">
+
+                                                        <strong>
+
+                                                            Request ID:
+
+                                                        </strong>
+
+                                                        {{ $lab->id }}
+
+                                                    </div>
+
+                                                    <div class="col-md-3">
+
+                                                        <strong>
+
+                                                            Total Cost:
+
+                                                        </strong>
+
+                                                        {{ number_format($lab->total_cost,2) }}
+                                                        ETB
+
+                                                    </div>
+
+                                                    <div class="col-md-3">
+
+                                                        <strong>
+
+                                                            Tests:
+
+                                                        </strong>
+
+                                                        {{ $lab->items->count() }}
+
+                                                    </div>
+
+                                                    <div class="col-md-3">
+
+                                                        <strong>
+
+                                                            Status:
+
+                                                        </strong>
+
+                                                        {{ ucfirst($lab->status) }}
+
+                                                    </div>
+
+                                                </div>
+
+                                                <table
+                                                    class="table table-bordered table-hover align-middle"
+                                                >
+
+                                                    <thead class="table-success">
+
+                                                    <tr>
+
+                                                        <th>#</th>
+                                                        <th>Test</th>
+                                                        <th>Result</th>
+                                                        <th>Unit</th>
+                                                        <th>Reference Range</th>
+                                                        <th>Remarks</th>
+
+                                                    </tr>
+
+                                                    </thead>
+
+                                                    <tbody>
+
+                                                    @foreach($lab->results as $result)
+
+                                                        <tr>
+
+                                                            <td>
+
+                                                                {{ $loop->iteration }}
+
+                                                            </td>
+
+                                                            <td>
+
+                                                                {{
+                                                                    optional(
+                                                                        optional(
+                                                                            $result->labRequestItem
+                                                                        )->labTest
+                                                                    )->name
+                                                                    ?? 'N/A'
+                                                                }}
+
+                                                            </td>
+
+                                                            <td>
+
+                                                    <span class="fw-bold text-primary">
+
+                                                        {{ $result->result }}
+
+                                                    </span>
+
+                                                            </td>
+
+                                                            <td>
+
+                                                                {{ $result->unit }}
+
+                                                            </td>
+
+                                                            <td>
+
+                                                                {{ $result->reference_range }}
+
+                                                            </td>
+
+                                                            <td>
+
+                                                                {{ $result->remarks }}
+
+                                                            </td>
+
+                                                        </tr>
+
+                                                    @endforeach
+
+                                                    </tbody>
+
+                                                </table>
+
+                                            </div>
+
+                                        </div>
+
+                                    </div>
+
+                                @endif
+
+                            @endforeach
+
+                            @if(!$hasResults)
+
+                                <div class="alert alert-warning">
+
+                                    <div class="d-flex justify-content-between align-items-center">
+
+                            <span>
+
+                                No laboratory results available for this encounter.
+
+                            </span>
+
+                                        <a
+                                            href="{{ route('doctor.lab.create',$encounter->id) }}"
+                                            class="btn btn-danger btn-sm"
+                                        >
+
+                                            🧪 Create Lab Request
+
+                                        </a>
+
+                                    </div>
+
+                                </div>
+
+                            @endif
+
+                        </div>
+
+                    </div>
+
+                @empty
+
+                    <div class="alert alert-warning">
+
+                        No encounters found.
+
+                    </div>
+
+                @endforelse
 
             </div>
 

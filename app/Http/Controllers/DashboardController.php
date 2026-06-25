@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Encounter;
+use App\Models\LabRequest;
+use App\Models\OrderSheet;
 use Illuminate\Http\Request;
 use App\Models\Invoice;
 use App\Models\Patient;
@@ -99,7 +102,55 @@ class DashboardController extends Controller
     */
     public function nurseDashboard()
     {
-        return view('dashboard.nurse.dashboard');
+        /*
+        |--------------------------------------------------------------------------
+        | SUMMARY COUNTS
+        |--------------------------------------------------------------------------
+        */
+
+        // Total registered patients
+        $totalPatients = Patient::count();
+
+        // Today's patient visits / encounters
+        $todayPatients = Encounter::whereDate(
+            'created_at',
+            today()
+        )->count();
+
+        // Orders assigned to nurse
+        $nurseOrders = OrderSheet::where(
+            'nurse_id',
+            auth()->id()
+        )->count();
+
+        // Pending laboratory requests
+        $pendingLabs = LabRequest::where(
+            'status',
+            'pending'
+        )->count();
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | RECENT PATIENTS
+        |--------------------------------------------------------------------------
+        */
+
+        $recentPatients = Patient::latest()
+            ->take(5)
+            ->get();
+
+
+        return view(
+            'dashboard.nurse.dashboard',
+            compact(
+                'totalPatients',
+                'todayPatients',
+                'nurseOrders',
+                'pendingLabs',
+                'recentPatients'
+            )
+        );
     }
 
 
@@ -110,10 +161,164 @@ class DashboardController extends Controller
     */
     public function doctorDashboard()
     {
-        return view('dashboard.doctor.dashboard');
+        /*
+        |--------------------------------------------------------------------------
+        | CARD COUNTS
+        |--------------------------------------------------------------------------
+        */
+
+        // Total patients
+        $totalPatients = Patient::count();
+
+        // Doctor encounters
+        $myEncounters = Encounter::where(
+            'doctor_id',
+            auth()->id()
+        )->count();
+
+        // Orders written by doctor
+        $orders = OrderSheet::where(
+            'doctor_id',
+            auth()->id()
+        )->count();
+
+        // Pending lab requests
+        $pendingLabs = LabRequest::where(
+            'doctor_id',
+            auth()->id()
+        )
+            ->where('status', 'pending')
+            ->count();
+
+        // Completed lab requests
+        $completedLabs = LabRequest::where(
+            'doctor_id',
+            auth()->id()
+        )
+            ->where('status', 'completed')
+            ->count();
+
+        // Today's appointments / encounters
+        $todayAppointments = Encounter::where(
+            'doctor_id',
+            auth()->id()
+        )
+            ->whereDate('created_at', today())
+            ->count();
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | CHART DATA
+        |--------------------------------------------------------------------------
+        */
+
+        $monthlyEncounters = Encounter::selectRaw(
+            'MONTH(created_at) as month, count(*) as total'
+        )
+            ->where('doctor_id', auth()->id())
+            ->groupBy('month')
+            ->pluck('total');
+
+        $monthlyLabs = LabRequest::selectRaw(
+            'MONTH(created_at) as month, count(*) as total'
+        )
+            ->where('doctor_id', auth()->id())
+            ->where('status', 'completed')
+            ->groupBy('month')
+            ->pluck('total');
+
+        $recentPatients = Patient::latest()
+            ->take(5)
+            ->get();
+
+        return view(
+            'dashboard.doctor.dashboard',
+            compact(
+                'totalPatients',
+                'myEncounters',
+                'orders',
+                'pendingLabs',
+                'completedLabs',
+                'todayAppointments',
+                'monthlyEncounters',
+                'monthlyLabs',
+                'recentPatients'
+            )
+        );
     }
 
+    public function doctorReport()
+    {
+        $doctorId = auth()->id();
 
+        // Summary
+
+        $totalPatients = Patient::count();
+
+        $myEncounters = Encounter::where(
+            'doctor_id',
+            $doctorId
+        )->count();
+
+        $todayVisits = Encounter::where(
+            'doctor_id',
+            $doctorId
+        )
+            ->whereDate('created_at', today())
+            ->count();
+
+        $orders = OrderSheet::where(
+            'doctor_id',
+            $doctorId
+        )->count();
+
+        $pendingLabs = LabRequest::where(
+            'doctor_id',
+            $doctorId
+        )
+            ->where('status', 'pending')
+            ->count();
+
+        $completedLabs = LabRequest::where(
+            'doctor_id',
+            $doctorId
+        )
+            ->where('status', 'completed')
+            ->count();
+
+
+        // Recent Patients
+
+        $recentPatients = Patient::latest()
+            ->take(10)
+            ->get();
+
+
+        // Recent Pending Labs  ← ADD THIS
+
+        $recentLabs = LabRequest::with('patient')
+            ->where('doctor_id', $doctorId)
+            ->where('status', 'pending')
+            ->latest()
+            ->take(10)
+            ->get();
+
+
+        return view(
+            'dashboard.doctor.report.index',
+            compact(
+                'totalPatients',
+                'myEncounters',
+                'todayVisits',
+                'orders',
+                'pendingLabs',
+                'completedLabs',
+                'recentPatients',
+                'recentLabs'
+            )
+        );
+    }
     /*
     |--------------------------------------------------------------------------
     | LAB
@@ -121,7 +326,68 @@ class DashboardController extends Controller
     */
     public function labDashboard()
     {
-        return view('dashboard.lab.dashboard');
+        /*
+        |--------------------------------------------------------------------------
+        | LAB SUMMARY
+        |--------------------------------------------------------------------------
+        */
+
+        // total lab requests
+        $totalRequests = LabRequest::count();
+
+        // pending requests
+        $pendingRequests = LabRequest::where(
+            'status',
+            'pending'
+        )->count();
+
+        // completed requests
+        $completedRequests = LabRequest::where(
+            'status',
+            'completed'
+        )->count();
+
+        // paid requests
+        $paidRequests = LabRequest::where(
+            'status',
+            'paid'
+        )->count();
+
+        // today requests
+        $todayRequests = LabRequest::whereDate(
+            'created_at',
+            today()
+        )->count();
+
+        // total patients sent to lab
+        $totalPatients = Patient::count();
+
+        /*
+        |--------------------------------------------------------------------------
+        | RECENT LAB REQUESTS
+        |--------------------------------------------------------------------------
+        */
+
+        $recentRequests = LabRequest::with([
+            'patient',
+            'doctor'
+        ])
+            ->latest()
+            ->take(5)
+            ->get();
+
+        return view(
+            'dashboard.lab.dashboard',
+            compact(
+                'totalRequests',
+                'pendingRequests',
+                'completedRequests',
+                'paidRequests',
+                'todayRequests',
+                'totalPatients',
+                'recentRequests'
+            )
+        );
     }
 
 

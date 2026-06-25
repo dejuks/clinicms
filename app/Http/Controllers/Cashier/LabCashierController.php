@@ -2,22 +2,46 @@
 
 namespace App\Http\Controllers\Cashier;
 
+use App\Helpers\NotificationHelper;
 use App\Http\Controllers\Controller;
 use App\Models\LabRequest;
+use Illuminate\Http\Request;
 
 class LabCashierController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $orders = LabRequest::with([
-
             'patient',
             'doctor',
             'items.labTest.service'
-
         ])
+
+            // SEARCH
+            ->when($request->search, function ($query) use ($request) {
+
+                $query->whereHas('patient', function ($q) use ($request) {
+
+                    $q->where('first_name', 'like', '%' . $request->search . '%')
+                        ->orWhere('last_name', 'like', '%' . $request->search . '%')
+                        ->orWhere('patient_code', 'like', '%' . $request->search . '%');
+
+                });
+
+            })
+
+            // FILTER STATUS
+            ->when($request->status, function ($query) use ($request) {
+
+                $query->where('status', $request->status);
+
+            })
+
             ->latest()
-            ->paginate(20);
+
+            ->paginate(20)
+
+            ->withQueryString();
 
         return view(
             'cashier.lab.index',
@@ -36,7 +60,12 @@ class LabCashierController extends Controller
             'paid_at' => now()
 
         ]);
-
+        NotificationHelper::sendToRole(
+            'laboratory',
+            'Payment request received',
+            'Cashier payed a laboratory payment request.',
+            route('laboratorist.lab.index')
+        );
         return back()->with(
             'success',
             'Payment collected successfully.'
