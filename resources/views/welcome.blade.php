@@ -604,6 +604,216 @@
             transform:translateX(-50%);
         }
     }
+
+    .call-center-section{
+        padding:100px 0;
+        background:linear-gradient(
+            135deg,
+            #0f4c81,
+            #0d6efd
+        );
+        color:white;
+    }
+
+    .call-content h2{
+        font-size:48px;
+        font-weight:800;
+        line-height:1.2;
+        margin-bottom:20px;
+    }
+
+    .call-content h2 span{
+        color:#ffd54f;
+    }
+
+    .call-content p{
+        font-size:17px;
+        line-height:1.8;
+        opacity:.95;
+    }
+
+    .section-badge{
+        display:inline-block;
+        background:#ffffff20;
+        padding:10px 20px;
+        border-radius:30px;
+        margin-bottom:20px;
+        font-weight:600;
+    }
+
+    .working-hours{
+        margin-top:25px;
+        font-size:18px;
+        font-weight:700;
+        color:#ffd54f;
+    }
+
+    .call-box{
+        background:#fff;
+        border-radius:25px;
+        padding:40px;
+        box-shadow:0 15px 40px rgba(0,0,0,.2);
+    }
+
+    .call-header{
+        text-align:center;
+        color:#0d6efd;
+        font-size:26px;
+        font-weight:800;
+        margin-bottom:25px;
+    }
+
+    .call-header i{
+        margin-right:10px;
+    }
+
+    .call-number{
+        display:block;
+        background:#f8fafc;
+        color:#0f172a;
+        text-decoration:none;
+        text-align:center;
+        font-size:24px;
+        font-weight:700;
+        padding:18px;
+        border-radius:15px;
+        margin-bottom:15px;
+        transition:.3s;
+        border-left:5px solid #0d6efd;
+    }
+
+    .call-number:hover{
+        background:#0d6efd;
+        color:white;
+        transform:translateY(-3px);
+    }
+
+    .call-note{
+        text-align:center;
+        margin-top:20px;
+        color:#64748b;
+        line-height:1.7;
+    }
+
+    @media(max-width:768px){
+
+        .call-content{
+            text-align:center;
+            margin-bottom:40px;
+        }
+
+        .call-content h2{
+            font-size:34px;
+        }
+
+        .call-number{
+            font-size:20px;
+        }
+
+    }
+
+    .why-choose-section{
+        padding:100px 0;
+        background:#f8fafc;
+    }
+
+    .section-header{
+        text-align:center;
+        margin-bottom:60px;
+    }
+
+    .section-header span{
+        color:#dc2626;
+        font-weight:700;
+        letter-spacing:2px;
+    }
+
+    .section-header h2{
+        font-size:42px;
+        font-weight:800;
+        color:#1f2937;
+        margin:15px 0;
+    }
+
+    .section-header p{
+        max-width:700px;
+        margin:auto;
+        color:#64748b;
+    }
+
+    .why-card{
+        background:white;
+        padding:35px 25px;
+        border-radius:20px;
+        text-align:center;
+        margin-bottom:30px;
+        box-shadow:0 10px 30px rgba(0,0,0,.08);
+        transition:.3s;
+        height:100%;
+    }
+
+    .why-card:hover{
+        transform:translateY(-10px);
+    }
+
+    .why-card .icon{
+        font-size:50px;
+        margin-bottom:15px;
+    }
+
+    .why-card h4{
+        font-weight:700;
+        color:#0d6efd;
+        margin-bottom:15px;
+    }
+
+    .why-card p{
+        color:#64748b;
+        line-height:1.7;
+    }
+
+    .clinic-info{
+        margin-top:70px;
+    }
+
+    .clinic-info h3{
+        font-size:32px;
+        font-weight:800;
+        margin-bottom:20px;
+        color:#1f2937;
+    }
+
+    .clinic-info p{
+        color:#64748b;
+        line-height:1.8;
+    }
+
+    .clinic-info ul{
+        list-style:none;
+        padding:0;
+    }
+
+    .clinic-info ul li{
+        padding:8px 0;
+        font-weight:600;
+        color:#334155;
+    }
+    .clinic-info img{
+        width:100%;
+        height:500px; /* adjust as needed */
+        object-fit:cover;
+        border-radius:20px;
+    }
+    @media(max-width:768px){
+
+        .section-header h2{
+            font-size:32px;
+        }
+
+        .clinic-info{
+            text-align:center;
+        }
+    }
 </style>
 </head>
 <body>
@@ -616,7 +826,7 @@
             <!-- LOGO -->
             <a class="logo" href="/">
 
-                <img src="{{ asset('assets/img/logo-dark.jpg') }}">
+                <img src="{{ asset('logo.jpg') }}">
 
                 <div class="logo-text">
                     <span>Niyana</span>
@@ -668,24 +878,75 @@
         </div>
     </div>
 </section>
-<section id="intro" class="section intro">
+<section id="intro" class="call-center-section">
     <div class="container">
-        <div class="text-center">
-            <h3>Welcome to Health Life Zone</h3>
-            <p>
-                Welcome to healthcare services offered by
-                Niyana Medium Clinic.
-            </p>
-            <h5>Call Today</h5>
-            <p>
-                +251 91 137 2592 |
-                0222-128-586 |
-                +251-91-230-4620
-            </p>
-            <h5>Open 24/7</h5>
-        </div>
-    </div>
 
+        <div class="row align-items-center">
+
+            <!-- Left -->
+            <div class="col-lg-6">
+
+                <div class="call-content">
+
+                    <span class="section-badge">
+                        24/7 Healthcare Support
+                    </span>
+
+                    <h2 style="color:white">
+                        Welcome to
+                        <span style="color:white">Niyana Medium Clinic</span>
+                    </h2>
+
+                    <p style="color:white">
+                        We provide quality healthcare services with experienced
+                        doctors, modern facilities, and emergency medical support.
+                        Our call center is available 24 hours a day to assist
+                        patients and families.
+                    </p>
+
+                    <div class="working-hours">
+                        <i class="fa fa-clock-o"></i>
+                        Open 24 Hours • 7 Days a Week
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Right -->
+            <div class="col-lg-6">
+
+                <div class="call-box">
+
+                    <div class="call-header">
+                        <i class="fa fa-phone"></i>
+                        Emergency & Call Center
+                    </div>
+
+                    <a href="tel:+251912304620" class="call-number">
+                        +251 912 304 620
+                    </a>
+
+                    <a href="tel:+251799127799" class="call-number">
+                        +251 799 127 799
+                    </a>
+
+                    <a href="tel:0222128586" class="call-number">
+                        0222 12 85 86
+                    </a>
+
+                    <div class="call-note">
+                        Call us anytime for appointments,
+                        emergency consultation and medical support.
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
 </section>
 
 <section class="services-section">
@@ -762,16 +1023,100 @@
 
 </section>
 
-<section id="about">
+<section id="about" class="why-choose-section">
 
     <div class="container">
 
-        <h2>Why Niyana Medium Clinic?</h2>
+        <div class="section-header">
+            <span>WHY CHOOSE US</span>
+            <h2>Why Choose Niyana Medium Clinic?</h2>
+            <p>
+                Delivering trusted, accessible, and patient-centered healthcare
+                services in Adama, Oromia, Ethiopia.
+            </p>
+        </div>
 
-        <p>
-            Niyana Medium Clinic has emerged as Oromia's foremost
-            integrated healthcare services provider.
-        </p>
+        <div class="row">
+
+            <div class="col-md-6 col-lg-3">
+                <div class="why-card">
+                    <div class="icon">🏥</div>
+                    <h4>Comprehensive Care</h4>
+                    <p>
+                        Multiple healthcare services under one roof,
+                        from consultation to diagnosis and treatment.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+                <div class="why-card">
+                    <div class="icon">👨‍⚕️</div>
+                    <h4>Experienced Team</h4>
+                    <p>
+                        Skilled doctors and healthcare professionals
+                        committed to quality patient care.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+                <div class="why-card">
+                    <div class="icon">⏰</div>
+                    <h4>Open 24/7</h4>
+                    <p>
+                        Emergency and medical services available
+                        around the clock every day.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-6 col-lg-3">
+                <div class="why-card">
+                    <div class="icon">🩺</div>
+                    <h4>Modern Diagnostics</h4>
+                    <p>
+                        Advanced laboratory investigations and
+                        ultrasound examinations.
+                    </p>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="clinic-info">
+
+            <div class="row align-items-center">
+
+                <div class="col-lg-6">
+                    <img src="{{ asset('niyana_web/images/nimage/all_banner.jpg') }}"
+                         class="img-fluid rounded shadow">
+                </div>
+
+                <div class="col-lg-6">
+
+                    <h3>Your Trusted Healthcare Partner</h3>
+
+                    <p>
+                        Niyana Medium Clinic is dedicated to providing
+                        affordable, accessible, and high-quality healthcare
+                        services to the people of Adama and surrounding areas.
+                    </p>
+
+                    <ul>
+                        <li>✓ Internal Medicine</li>
+                        <li>✓ Pediatric Care</li>
+                        <li>✓ Gynecology & ANC Follow-Up</li>
+                        <li>✓ Dental Treatment</li>
+                        <li>✓ Laboratory Investigation</li>
+                        <li>✓ Ultrasound Examination</li>
+                    </ul>
+
+                </div>
+
+            </div>
+
+        </div>
 
     </div>
 
