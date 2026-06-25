@@ -11,7 +11,7 @@
 
     <style>
         body {
-            background: linear-gradient(135deg, #0d6efd, #20c997);
+            background: white;
             height: 100vh;
             display: flex;
             align-items: center;
