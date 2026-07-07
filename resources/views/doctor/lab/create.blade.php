@@ -224,7 +224,7 @@
 
                                             </span>
 
-                                            <span class="badge bg-success">
+                                            {{-- <span class="badge bg-success">
 
                                                 {{ number_format(
                                                     $price,
@@ -233,7 +233,7 @@
 
                                                 ETB
 
-                                            </span>
+                                            </span> --}}
 
                                         </label>
 
