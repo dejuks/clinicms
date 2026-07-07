@@ -870,7 +870,7 @@
     <div class="slider-banner">
         <div data-lazy-background="{{ asset('niyana_web/last/images/slides/services.png') }}">
         </div>
-        <div data-lazy-background="{{ asset('niyana_web/last/images/slides/dr-yusuf.png') }}">
+        <div data-lazy-background="{{ asset('niyana_web/last/images/slides/banner.jpg') }}">
             <h3>Our Services</h3>
         </div>
         <div data-lazy-background="{{ asset('niyana_web/last/images/slides/2.jpg') }}">
