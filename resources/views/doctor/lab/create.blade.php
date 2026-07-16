@@ -195,7 +195,7 @@
                                         <input
                                             class="form-check-input lab-test"
                                             type="checkbox"
-                                            name="tests[]"
+                                            name="tests[]" 
                                             value="{{ $test->id }}"
                                             id="test{{ $test->id }}"
                                             data-price="{{ $price }}"
@@ -311,6 +311,7 @@
 
                             <input
                                 readonly
+                                hidden
                                 id="total_cost"
                                 name="total_cost"
                                 class="form-control form-control-lg text-end fw-bold"
