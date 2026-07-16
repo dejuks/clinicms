@@ -26,10 +26,23 @@
                         </div>
                         <div class="opacity-75">
 
+                            Age :
+                            {{ $patient->age }}
+
+                        </div>
+                        <div class="opacity-75">
+
+                            Age :
+                            {{ $patient->gender }}
+
+                        </div>
+                        <div class="opacity-75">
+
                             Card No:
                             {{ $patient->patient_code }}
 
                         </div>
+                        
 
                     </div>
 

@@ -325,15 +325,7 @@ for="test{{ $test->id }}"
 
 
 
-<span class="badge bg-success">
 
-
-{{ number_format($price,2) }}
-
-ETB
-
-
-</span>
 
 
 
@@ -465,7 +457,7 @@ Auto calculated
 <input
 
 readonly
-
+hidden
 id="total_cost"
 
 name="total_cost"

@@ -4,9 +4,9 @@
 
         @if(session('success'))
 
-            <div class="alert alert-success">
+            <div class="alert alert-success shadow-sm rounded-3 border-0">
 
-                {{ session('success') }}
+                <i class="fa fa-circle-check me-2"></i>{{ session('success') }}
 
             </div>
 
@@ -22,43 +22,45 @@ $labRequest->id
 
             @csrf
 
-            <div class="card shadow border-0 rounded-4">
+            <div class="card shadow-sm border-0 rounded-4 overflow-hidden">
 
-                <div class="card-header bg-white">
+                <div class="card-header bg-white border-0 py-4 px-4">
 
-                    <h4>
+                    <h4 class="fw-bold text-dark mb-0">
 
                         🧪 Laboratory Result Entry
 
                     </h4>
 
+                    <p class="text-muted small mb-0 mt-1">Enter and review test results below</p>
+
                 </div>
 
-                <div class="card-body">
+                <div class="card-body p-4 pt-0">
 
                     <div class="table-responsive">
 
                         <table
-                            class="table table-bordered align-middle"
+                            class="table table-hover align-middle mb-0"
                         >
 
-                            <thead class="table-light">
+                            <thead>
 
-                            <tr>
+                            <tr class="text-uppercase text-muted small border-bottom">
 
-                                <th>#</th>
+                                <th class="fw-semibold py-3">#</th>
 
-                                <th>Test</th>
+                                <th class="fw-semibold py-3">Test</th>
 
-                                <th>Result</th>
+                                <th class="fw-semibold py-3">Result</th>
 
-                                <th>Unit</th>
+                                <th class="fw-semibold py-3">Unit</th>
 
-                                <th>Range</th>
+                                <th class="fw-semibold py-3">Range</th>
 
-                                <th>Remarks</th>
+                                <th class="fw-semibold py-3">Remarks</th>
 
-                                <th>Status</th>
+                                <th class="fw-semibold py-3">Status</th>
 
                             </tr>
 
@@ -66,129 +68,111 @@ $labRequest->id
 
                             <tbody>
 
-                            @foreach($labRequest->items as $item)
+@foreach($labRequest->items as $item)
 
-                                @php
-                                    $existing = $item->laboratoryResult;
-                                @endphp
+    @php
+        $existing = $item->laboratoryResult;
+    @endphp
 
-                                <tr>
+    <tr>
 
-                                    <td>
+        <td width="50">
 
-                                        {{ $loop->iteration }}
+            <span class="fw-semibold text-muted">
+                {{ $loop->iteration }}
+            </span>
 
-                                    </td>
+        </td>
 
-                                    <td>
+        <td width="200">
 
-                                        <strong>
+            <span class="fw-bold text-dark">
 
-                                            {{ $item->labTest->name }}
+                <i class="fa fa-vial text-primary me-1"></i>
+                {{ $item->labTest->name }}
 
-                                        </strong>
+            </span>
 
-                                    </td>
+        </td>
 
-                                    <td>
+        {{-- RESULT --}}
+        <td style="min-width:250px;">
 
-                                        <input
-                                            type="text"
-                                            class="form-control"
+            <textarea
+                class="form-control auto-expand rounded-3"
+                name="results[{{ $item->id }}]"
+                rows="5"
+                placeholder="Enter laboratory result..."
+            >{{ old('results.'.$item->id, $existing?->result) }}</textarea>
 
-                                            name="results[{{ $item->id }}]"
+        </td>
 
-                                            value="{{ old(
-'results.'.$item->id,
-$existing?->result
-) }}"
+        {{-- UNIT --}}
+        <td width="150">
 
-                                            placeholder="Result"
-                                        >
+            <input
+                type="text"
+                class="form-control rounded-3"
+                name="units[{{ $item->id }}]"
+                value="{{ old('units.'.$item->id, $existing?->unit) }}"
+                placeholder="Unit"
+            >
 
-                                    </td>
+        </td>
 
-                                    <td>
+        {{-- RANGE --}}
+        <td width="180">
 
-                                        <input
-                                            type="text"
-                                            class="form-control"
+            <input
+                type="text"
+                class="form-control rounded-3"
+                name="ranges[{{ $item->id }}]"
+                value="{{ old('ranges.'.$item->id, $existing?->reference_range) }}"
+                placeholder="Reference Range"
+            >
 
-                                            name="units[{{ $item->id }}]"
+        </td>
 
-                                            value="{{ old(
-'units.'.$item->id,
-$existing?->unit
-) }}"
+        {{-- REMARKS --}}
+        <td width="200">
 
-                                            placeholder="Unit"
-                                        >
+            <textarea
+                class="form-control rounded-3"
+                name="remarks[{{ $item->id }}]"
+                rows="3"
+                placeholder="Remarks"
+            >{{ old('remarks.'.$item->id, $existing?->remarks) }}</textarea>
 
-                                    </td>
+        </td>
 
-                                    <td>
+        {{-- STATUS --}}
+        <td width="120">
 
-                                        <input
-                                            type="text"
-                                            class="form-control"
+            @if($existing)
 
-                                            name="ranges[{{ $item->id }}]"
+                <span class="badge rounded-pill bg-success-subtle text-success px-3 py-2">
 
-                                            value="{{ old(
-'ranges.'.$item->id,
-$existing?->reference_range
-) }}"
+                    <i class="fa fa-check-circle me-1"></i>Completed
 
-                                            placeholder="Range"
-                                        >
+                </span>
 
-                                    </td>
+            @else
 
-                                    <td>
+                <span class="badge rounded-pill bg-warning-subtle text-warning-emphasis px-3 py-2">
 
-                                        <input
-                                            type="text"
-                                            class="form-control"
+                    <i class="fa fa-clock me-1"></i>Pending
 
-                                            name="remarks[{{ $item->id }}]"
+                </span>
 
-                                            value="{{ old(
-'remarks.'.$item->id,
-$existing?->remarks
-) }}"
+            @endif
 
-                                            placeholder="Remarks"
-                                        >
+        </td>
 
-                                    </td>
+    </tr>
 
-                                    <td>
+@endforeach
 
-                                        @if($existing)
-
-                                            <span class="badge bg-success">
-
-Completed
-
-</span>
-
-                                        @else
-
-                                            <span class="badge bg-warning text-dark">
-
-Pending
-
-</span>
-
-                                        @endif
-
-                                    </td>
-
-                                </tr>
-
-                            @endforeach
-
-                            </tbody>
+</tbody>
 
                         </table>
 
@@ -196,10 +180,10 @@ Pending
 
                 </div>
 
-                <div class="card-footer bg-white">
+                <div class="card-footer bg-white border-0 px-4 pb-4">
 
                     <button
-                        class="btn btn-success"
+                        class="btn btn-success rounded-pill px-4 py-2 fw-semibold shadow-sm"
                     >
 
                         💾 Save Results
