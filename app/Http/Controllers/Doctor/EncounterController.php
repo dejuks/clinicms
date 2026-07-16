@@ -7,6 +7,8 @@ use App\Models\Encounter;
 use App\Models\Patient;
 use App\Models\PatientHistory;
 use Illuminate\Http\Request;
+use App\Models\OrderSheet;
+use App\Models\User;
 
 class EncounterController extends Controller
 {
@@ -150,4 +152,83 @@ class EncounterController extends Controller
 
         );
     }
+    public function editOrder(OrderSheet $order)
+{
+    $nurses = User::where('role_id', 4)->get();
+
+    return view(
+        'doctor.orders.edit',
+        compact('order', 'nurses')
+    );
+}
+
+public function updateOrder(
+    Request $request,
+    OrderSheet $order
+)
+{
+    $request->validate([
+        'order_date' => 'required',
+        'order_text' => 'required',
+        'amount' => 'nullable|numeric',
+    ]);
+
+    $balance =
+        ($request->amount ?? 0)
+        -
+        ($order->paid_amount ?? 0);
+
+    $paymentStatus = 'unpaid';
+
+    if (
+        ($order->paid_amount ?? 0)
+        > 0
+    ) {
+        $paymentStatus = 'partial';
+    }
+
+    if (
+        ($order->paid_amount ?? 0)
+        >= ($request->amount ?? 0)
+    ) {
+        $paymentStatus = 'paid';
+    }
+
+    $order->update([
+
+        'nurse_id' => $request->nurse_id,
+
+        'order_date' => $request->order_date,
+
+        'order_text' => $request->order_text,
+
+        'amount' => $request->amount,
+
+        'balance' => $balance,
+
+        'payment_status' => $paymentStatus,
+
+        'status' => $request->status,
+    ]);
+
+  return redirect()
+    ->route(
+        'doctor.orders.index'
+    )
+    ->with(
+        'success',
+        'Order Updated Successfully'
+    );
+}
+
+public function destroyOrder(OrderSheet $order)
+{
+    $order->delete();
+
+    return back()->with(
+        'success',
+        'Order Deleted Successfully'
+    );
+}
+
 }

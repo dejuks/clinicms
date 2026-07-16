@@ -1,40 +1,38 @@
 <x-layout>
 
-    <div class="container py-4">
+    <div class="container-fluid py-4">
 
-        <div class="card shadow border-0">
+        <div class="card shadow border-0 rounded-4">
 
-            {{-- HEADER --}}
             <div class="card-header bg-primary text-white">
 
                 <div class="d-flex justify-content-between align-items-center">
 
                     <h4 class="mb-0">
-                        Doctor Orders
+                        <i class="fa fa-file-medical me-2"></i>
+                        Doctor Orders Management
                     </h4>
 
-                    {{-- SEARCH --}}
-                    <form method="GET"
-                          action="{{ route('doctor.orders.index') }}"
-                          class="d-flex gap-2">
+                    <form
+                        method="GET"
+                        action="{{ route('doctor.orders.index') }}"
+                        class="d-flex gap-2">
 
                         <input
                             type="text"
                             name="search"
                             class="form-control"
-                            placeholder="Search patient, doctor, date..."
+                            placeholder="Search patient, doctor..."
                             value="{{ request('search') }}"
-                            style="width:280px"
-                        >
+                            style="width:300px">
 
                         <button class="btn btn-light">
-
                             Search
-
                         </button>
 
-                        <a href="{{ route('doctor.orders.index') }}"
-                           class="btn btn-warning">
+                        <a
+                            href="{{ route('doctor.orders.index') }}"
+                            class="btn btn-warning">
 
                             Reset
 
@@ -46,13 +44,11 @@
 
             </div>
 
-
-            {{-- TABLE --}}
             <div class="card-body p-0">
 
                 <div class="table-responsive">
 
-                    <table class="table table-hover mb-0">
+                    <table class="table table-hover table-bordered align-middle mb-0">
 
                         <thead class="table-light">
 
@@ -68,9 +64,19 @@
 
                             <th>Nurse</th>
 
+                            <th>Amount</th>
+
+                            <th>Paid</th>
+
+                            <th>Balance</th>
+
+                            <th>Payment</th>
+
                             <th>Status</th>
 
-                            <th width="120">Action</th>
+                            <th width="220">
+                                Actions
+                            </th>
 
                         </tr>
 
@@ -83,21 +89,24 @@
                             <tr>
 
                                 <td>
-
                                     {{ $loop->iteration }}
+                                </td>
+
+                                <td>
+
+                                    <strong>
+
+                                        {{ optional($order->encounter->patient)->first_name }}
+                                        {{ optional($order->encounter->patient)->middle_name }}
+                                        {{ optional($order->encounter->patient)->last_name }}
+
+                                    </strong>
 
                                 </td>
 
                                 <td>
 
-                                    {{ optional($order->encounter->patient)->first_name }}
-                                    {{ optional($order->encounter->patient)->last_name }}
-
-                                </td>
-
-                                <td>
-
-                                    {{ $order->order_date }}
+                                    {{ \Carbon\Carbon::parse($order->order_date)->format('d M Y') }}
 
                                 </td>
 
@@ -116,20 +125,43 @@
 
                                 <td>
 
-                                    @if($order->status == 'completed')
+                                    {{ number_format($order->amount ?? 0,2) }}
+                                    ETB
+
+                                </td>
+
+                                <td>
+
+                                    {{ number_format($order->paid_amount ?? 0,2) }}
+                                    ETB
+
+                                </td>
+
+                                <td>
+
+                                    {{ number_format($order->balance ?? 0,2) }}
+                                    ETB
+
+                                </td>
+
+                                <td>
+
+                                    @if($order->payment_status == 'paid')
 
                                         <span class="badge bg-success">
+                                            Paid
+                                        </span>
 
-                                            Completed
+                                    @elseif($order->payment_status == 'partial')
 
+                                        <span class="badge bg-warning text-dark">
+                                            Partial
                                         </span>
 
                                     @else
 
-                                        <span class="badge bg-warning text-dark">
-
-                                            Pending
-
+                                        <span class="badge bg-danger">
+                                            Unpaid
                                         </span>
 
                                     @endif
@@ -138,11 +170,79 @@
 
                                 <td>
 
-                                    <a href="{{ route('doctor.orders.show',$order->id) }}"
-                                       class="btn btn-sm btn-info">
-                                        View
+                                    @if($order->status == 'completed')
 
-                                    </a>
+                                        <span class="badge bg-success">
+                                            Completed
+                                        </span>
+
+                                    @elseif($order->status == 'assigned')
+
+                                        <span class="badge bg-info">
+                                            Assigned
+                                        </span>
+
+                                    @elseif($order->status == 'in_progress')
+
+                                        <span class="badge bg-primary">
+                                            In Progress
+                                        </span>
+
+                                    @elseif($order->status == 'cancelled')
+
+                                        <span class="badge bg-danger">
+                                            Cancelled
+                                        </span>
+
+                                    @else
+
+                                        <span class="badge bg-warning text-dark">
+                                            Pending
+                                        </span>
+
+                                    @endif
+
+                                </td>
+
+                                <td>
+
+                                    <div class="btn-group">
+
+                                        <a
+                                            href="{{ route('doctor.orders.show',$order->id) }}"
+                                            class="btn btn-info btn-sm">
+
+                                            <i class="fa fa-eye"></i>
+
+                                        </a>
+
+                                        <a
+                                            href="{{ route('doctor.orders.edit',$order->id) }}"
+                                            class="btn btn-warning btn-sm">
+
+                                            <i class="fa fa-edit"></i>
+
+                                        </a>
+
+                                        <form
+                                            action="{{ route('doctor.orders.destroy',$order->id) }}"
+                                            method="POST">
+
+                                            @csrf
+                                            @method('DELETE')
+
+                                            <button
+                                                type="submit"
+                                                class="btn btn-danger btn-sm"
+                                                onclick="return confirm('Delete this order?')">
+
+                                                <i class="fa fa-trash"></i>
+
+                                            </button>
+
+                                        </form>
+
+                                    </div>
 
                                 </td>
 
@@ -152,10 +252,10 @@
 
                             <tr>
 
-                                <td colspan="7"
-                                    class="text-center py-4 text-muted">
+                                <td colspan="11"
+                                    class="text-center py-5">
 
-                                    No orders found
+                                    No Orders Found
 
                                 </td>
 
@@ -171,8 +271,6 @@
 
             </div>
 
-
-            {{-- PAGINATION --}}
             <div class="card-footer">
 
                 {{ $orders->links() }}

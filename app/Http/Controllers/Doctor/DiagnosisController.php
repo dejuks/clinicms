@@ -67,4 +67,38 @@ class DiagnosisController extends Controller
             );
     }
 
+    public function updateDiagnosis(
+    Request $request,
+    Diagnosis $diagnosis
+)
+{
+    $request->validate([
+        'diagnosis' => 'required',
+        'treatment' => 'required',
+    ]);
+
+    $diagnosis->update([
+        'diagnosis' => $request->diagnosis,
+        'treatment' => $request->treatment,
+        'notes' => $request->notes,
+    ]);
+
+    return back()->with(
+        'success',
+        'Diagnosis updated successfully.'
+    );
+}
+
+public function destroyDiagnosis(
+    Diagnosis $diagnosis
+)
+{
+    $diagnosis->delete();
+
+    return back()->with(
+        'success',
+        'Diagnosis deleted successfully.'
+    );
+}
+
 }

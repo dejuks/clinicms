@@ -203,5 +203,152 @@ class LabRequestController extends Controller
             compact('labRequest')
         );
     }
+  public function update(
+    Request $request,
+    LabRequest $labRequest
+)
+{
 
+    $request->validate([
+
+        'tests'=>'required|array|min:1',
+
+        'tests.*'=>'exists:lab_tests,id'
+
+    ]);
+
+
+
+    DB::beginTransaction();
+
+
+    try {
+
+
+        $selectedTests = LabTest::with('service')
+            ->whereIn(
+                'id',
+                $request->tests
+            )
+            ->get();
+
+
+
+        $total = $selectedTests->sum(function($test){
+
+            return $test->service?->price ?? 0;
+
+        });
+
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | Update Header
+        |--------------------------------------------------------------------------
+        */
+
+
+        $labRequest->update([
+
+            'total_cost'=>$total,
+
+            'status'=>'pending'
+
+        ]);
+
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | Remove Old Items
+        |--------------------------------------------------------------------------
+        */
+
+
+        $labRequest->items()->delete();
+
+
+
+
+        /*
+        |--------------------------------------------------------------------------
+        | Insert New Items
+        |--------------------------------------------------------------------------
+        */
+
+
+        foreach($selectedTests as $test)
+        {
+
+            $labRequest->items()->create([
+
+                'lab_test_id'=>$test->id,
+
+                'price'=>$test->service?->price ?? 0
+
+            ]);
+
+        }
+
+
+
+
+        DB::commit();
+
+
+
+        return redirect()
+            ->route(
+                'doctor.patients.history',
+                $labRequest->patient_id
+            )
+            ->with(
+                'success',
+                'Laboratory request updated successfully.'
+            );
+
+
+
+    }
+    catch(\Exception $e)
+    {
+
+        DB::rollBack();
+
+
+        return back()->with(
+            'error',
+            $e->getMessage()
+        );
+
+    }
+
+}
+
+public function edit(LabRequest $labRequest)
+{
+
+    $labRequest->load([
+        'encounter.patient',
+        'items.labTest'
+    ]);
+
+
+    $categories = LabCategory::with([
+        'tests.service'
+    ])
+    ->orderBy('name')
+    ->get();
+
+
+    return view(
+        'doctor.lab.edit',
+        compact(
+            'labRequest',
+            'categories'
+        )
+    );
+
+}
 }

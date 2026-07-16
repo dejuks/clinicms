@@ -31,7 +31,7 @@ class NurseOrderController extends Controller
                             ->orWhere('last_name', 'like', '%' . $request->search . '%');
 
                     })
-                        ->orWhereDate('order_date', $request->search);
+                        ->orWhereDate('created_at', $request->search);
 
                 });
 

@@ -111,14 +111,17 @@
 
                 <div class="table-responsive">
 
-                    <table class="table table-hover align-middle mb-0">
+                    <table class="table table-hover align-middle mb-0 table-bordered">
 
                         <thead class="table-light">
 
                         <tr>
+                            <th>#</th>
 
                             <th>Patient</th>
+ <th>Age</th>
 
+    <th>Sex</th>
                             <th>Code</th>
 
                             <th>Latest Symptoms</th>
@@ -168,6 +171,9 @@
                             <tr>
 
                                 <!-- PATIENT -->
+                                <td>
+                                    {{ $loop->iteration }}
+                                </td>
 
                                 <td>
 
@@ -175,19 +181,27 @@
 
                                         {{ $patient->first_name }}
 
+                                        {{ $patient->middle_name }}
                                         {{ $patient->last_name }}
 
                                     </div>
 
-                                    <small class="text-muted">
+                                    
+
+                                </td>
+                                <td>
+{{ $patient->age }}
+
+</td>
+                                
+
+<td>
+    <badge class="text-muted">
 
                                         {{ $patient->gender }}
 
                                     </small>
-
-                                </td>
-
-
+</td>
                                 <!-- CODE -->
 
                                 <td>

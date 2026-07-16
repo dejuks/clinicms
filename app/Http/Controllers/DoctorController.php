@@ -191,6 +191,50 @@ class DoctorController extends Controller
         );
     }
 
+    public function updatePatientRecord(Request $request, PatientRecord $record)
+{
+    $request->validate([
+        'temperature'         => 'nullable|string|max:50',
+        'blood_pressure'      => 'nullable|string|max:50',
+        'pulse'               => 'nullable|string|max:50',
+        'respiratory_rate'    => 'nullable|string|max:50',
+        'oxygen_saturation'   => 'nullable|string|max:50',
+        'symptoms'            => 'nullable|string',
+        'diagnosis'           => 'nullable|string',
+        'treatment'           => 'nullable|string',
+        'notes'               => 'nullable|string',
+    ]);
+
+    $record->update([
+
+        'temperature'        => $request->temperature,
+        'blood_pressure'     => $request->blood_pressure,
+        'pulse'              => $request->pulse,
+        'respiratory_rate'   => $request->respiratory_rate,
+        'oxygen_saturation'  => $request->oxygen_saturation,
+        'symptoms'           => $request->symptoms,
+        'diagnosis'          => $request->diagnosis,
+        'treatment'          => $request->treatment,
+        'notes'              => $request->notes,
+
+    ]);
+
+    return back()->with(
+        'success',
+        'Patient history updated successfully.'
+    );
+}
+
+
+public function updateHistory(Request $request, Encounter $history)
+{
+    $history->update($request->all());
+
+    return back()->with(
+        'success',
+        'Examination updated successfully.'
+    );
+}
 
     /*
     |--------------------------------------------------------------------------
@@ -304,6 +348,48 @@ class DoctorController extends Controller
         );
     }
 
+  public function updatePhysicalExamination(
+    Request $request,
+    PatientHistory $history
+)
+{
+    $request->validate([
+    'history_notes'          => 'nullable|string',
+    'allergies'              => 'nullable|string',
+    'general_appearance'     => 'nullable|string',
+    'lymphoglandular_system' => 'nullable|string',
+    'respiratory_system'     => 'nullable|string',
+    'cardiovascular_system'  => 'nullable|string',
+    'abdomen_pelvis'         => 'nullable|string',
+    'genitourinary_system'   => 'nullable|string',
+    'musculoskeletal_system' => 'nullable|string',
+    'integumentary_system'   => 'nullable|string',
+    'nervous_system'         => 'nullable|string',
+    'plan'                   => 'nullable|string',
+]);
+
+    $history->update([
+
+    'history_notes'          => $request->history_notes,
+    'allergies'              => $request->allergies,
+    'general_appearance'     => $request->general_appearance,
+    'lymphoglandular_system' => $request->lymphoglandular_system,
+    'respiratory_system'     => $request->respiratory_system,
+    'cardiovascular_system'  => $request->cardiovascular_system,
+    'abdomen_pelvis'         => $request->abdomen_pelvis,
+    'genitourinary_system'   => $request->genitourinary_system,
+    'musculoskeletal_system' => $request->musculoskeletal_system,
+    'integumentary_system'   => $request->integumentary_system,
+    'nervous_system'         => $request->nervous_system,
+    'plan'                   => $request->plan,
+
+]);
+
+    return back()->with(
+        'success',
+        'Physical examination updated successfully.'
+    );
+}
 
     /*
     |--------------------------------------------------------------------------
@@ -400,4 +486,6 @@ class DoctorController extends Controller
             );
         }
     }
+
+    
 }

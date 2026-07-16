@@ -35,6 +35,7 @@
                         <h3 class="fw-bold mb-1">
 
                             {{ $encounter->patient->first_name }}
+                            {{ $encounter->patient->middle_name }}
                             {{ $encounter->patient->last_name }}
 
                         </h3>
@@ -45,10 +46,17 @@
 
                         </p>
 
+
                     </div>
 
                     <div class="col-md-6 text-md-end">
+ {{-- BACK BUTTON --}}
+                <a href="{{ url('doctor/patients') }}"
+                   class="btn btn-sm btn-light mb-2">
 
+                    <i class="fa fa-arrow-left"></i> Back
+
+                </a>
                         <div>
 
                             Visit Date:

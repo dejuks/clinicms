@@ -17,94 +17,87 @@ class NurseController extends Controller
     |--------------------------------------------------------------------------
     */
     public function patients(Request $request)
-    {
-        $patients = Patient::with([
-            'records.user',
-            'latestActivation'
-        ])
+{
+    $patients = Patient::with([
+        'records.user',
+        'latestActivation'
+    ])
 
-            ->when($request->search, function ($query) use ($request) {
-                $query->where(function ($q) use ($request) {
-                    $q->where('first_name', 'like', '%' . $request->search . '%')
-                        ->orWhere('last_name', 'like', '%' . $request->search . '%')
-                        ->orWhere('patient_code', 'like', '%' . $request->search . '%')
-                        ->orWhere('phone', 'like', '%' . $request->search . '%');
-                });
-            })
+        ->when($request->search, function ($query) use ($request) {
 
-            ->when($request->gender, function ($query) use ($request) {
-                $query->where('gender', $request->gender);
-            })
+            $query->where(function ($q) use ($request) {
 
-            ->leftJoin(
-                'patient_activations',
-                function ($join) {
-                    $join->on(
-                        'patients.id',
-                        '=',
-                        'patient_activations.patient_id'
-                    )
-                        ->where(
-                            'patient_activations.is_current',
-                            true
-                        );
-                }
+                $q->where('first_name', 'like', '%' . $request->search . '%')
+                    ->orWhere('middle_name', 'like', '%' . $request->search . '%')
+                    ->orWhere('last_name', 'like', '%' . $request->search . '%')
+                    ->orWhere('patient_code', 'like', '%' . $request->search . '%')
+                    ->orWhere('phone', 'like', '%' . $request->search . '%');
+
+            });
+
+        })
+
+        ->when($request->gender, function ($query) use ($request) {
+
+            $query->where('gender', $request->gender);
+
+        })
+
+        ->leftJoin('patient_activations', function ($join) {
+
+            $join->on(
+                'patients.id',
+                '=',
+                'patient_activations.patient_id'
             )
+            ->where(
+                'patient_activations.is_current',
+                true
+            );
 
-            ->select('patients.*')
+        })
 
-            /*
-            |--------------------------------------------------------------------------
-            | PRIORITY ORDER
-            |--------------------------------------------------------------------------
-            |
-            | 0 = Newly registered patients (latest created)
-            | 1 = Activated waiting queue
-            | 2 = Others
-            |
-            */
+        ->select('patients.*')
 
-            ->orderByRaw("
-        CASE
+        /*
+        |--------------------------------------------------------------------------
+        | ORDER
+        |--------------------------------------------------------------------------
+        | 1. Patients without activation (new registrations)
+        | 2. Activated patients
+        */
 
-            WHEN patient_activations.id IS NULL
-            THEN 0
+        ->orderByRaw("
+            CASE
+                WHEN patient_activations.id IS NULL THEN 0
+                ELSE 1
+            END
+        ")
 
-            WHEN patient_activations.status = 'waiting'
-            THEN 1
+        /*
+        |--------------------------------------------------------------------------
+        | Newly registered patients
+        |--------------------------------------------------------------------------
+        */
 
-            ELSE 2
+        ->orderByDesc('patients.created_at')
 
-        END
-    ")
+        /*
+        |--------------------------------------------------------------------------
+        | Activated patients by queue
+        |--------------------------------------------------------------------------
+        */
 
-            /*
-            |--------------------------------------------------------------------------
-            | New registered patient first
-            |--------------------------------------------------------------------------
-            */
-            ->orderByDesc('patients.created_at')
+        ->orderBy('patient_activations.queue_number', 'asc')
 
-            /*
-            |--------------------------------------------------------------------------
-            | Queue ordering
-            |--------------------------------------------------------------------------
-            */
-            ->orderBy(
-                'patient_activations.queue_number',
-                'asc'
-            )
+        ->paginate(10)
+        ->withQueryString();
 
-            ->paginate(10)
-
-            ->withQueryString();
-
-        return view(
-            'nurses.patients.index',
-            compact('patients')
-        );
-    }
-
+    return view(
+        'nurses.patients.index',
+        compact('patients')
+    );
+}
 
     /*
     |--------------------------------------------------------------------------
