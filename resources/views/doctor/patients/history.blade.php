@@ -1073,13 +1073,6 @@
 
                                                             </td>
 
-
-
-                                                            
-
-
-
-
                                                             <td>
 
 
@@ -1367,18 +1360,7 @@
 
                                                     </div>
 
-                                                    <div class="col-md-3">
-
-                                                        <strong>
-
-                                                            Total Cost:
-
-                                                        </strong>
-
-                                                        {{ number_format($lab->total_cost, 2) }}
-                                                        ETB
-
-                                                    </div>
+                                                    
 
                                                     <div class="col-md-3">
 
