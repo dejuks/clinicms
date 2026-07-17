@@ -1000,17 +1000,7 @@
                                                 </div>
 
 
-                                                <div class="col-md-3">
-
-
-                                                    <strong>Total:</strong>
-
-                                                    {{ number_format($lab->total_cost, 2) }}
-
-                                                    ETB
-
-
-                                                </div>
+                                               
 
 
                                                 <div class="col-md-3">
