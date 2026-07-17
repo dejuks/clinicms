@@ -1042,7 +1042,6 @@
 
                                                         <th>Test</th>
 
-                                                        <th>Price</th>
 
                                                         <th>Status</th>
 
@@ -1076,13 +1075,7 @@
 
 
 
-                                                            <td>
-
-                                                                {{ number_format($item->price, 2) }}
-
-                                                                ETB
-
-                                                            </td>
+                                                            
 
 
 
