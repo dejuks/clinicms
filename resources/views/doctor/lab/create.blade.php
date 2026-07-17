@@ -317,7 +317,6 @@
                                 class="form-control form-control-lg text-end fw-bold"
                                 value="0.00"
                             >
-
                         </div>
 
                     </div>
