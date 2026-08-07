@@ -62,6 +62,56 @@ class PatientController extends Controller
             'phone' => 'required',
         ]);
 
+        /*
+        |--------------------------------------------------------------------------
+        | DUPLICATE / RETURNING CUSTOMER CHECK
+        |--------------------------------------------------------------------------
+        | If a patient with the same phone number already exists, this is a
+        | RETURNING customer, not a new one. We must NOT create a second patient
+        | record. Instead we route the front desk into the existing activation
+        | flow:
+        |   - Returned within 15 days of their last activation -> FREE activation
+        |   - Returned after 15 days                            -> PAID reactivation
+        */
+
+        $existing = Patient::where('phone', $request->phone)->first();
+
+        if ($existing) {
+
+            $days = $existing->last_activation_date
+                ? Carbon::parse($existing->last_activation_date)->diffInDays(now())
+                : 999;
+
+            $active = PatientActivation::where('patient_id', $existing->id)
+                ->where('is_current', true)
+                ->exists();
+
+            if ($active) {
+                return redirect()
+                    ->route('patients.show', $existing->id)
+                    ->with(
+                        'error',
+                        'This customer is already registered (' . $existing->patient_code . ') and is already active / waiting in queue.'
+                    );
+            }
+
+            if ($days <= 15) {
+                return redirect()
+                    ->route('patients.activate.form', $existing->id)
+                    ->with(
+                        'success',
+                        'Customer already registered as ' . $existing->patient_code . '. Within 15 days of last visit, so this is a FREE activation, not a new registration.'
+                    );
+            }
+
+            return redirect()
+                ->route('patients.reactivate.form', $existing->id)
+                ->with(
+                    'error',
+                    'Customer already registered as ' . $existing->patient_code . '. It has been more than 15 days since their last visit, so a PAID reactivation is required instead of a new registration.'
+                );
+        }
+
         DB::beginTransaction();
 
         try {

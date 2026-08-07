@@ -1,0 +1,3597 @@
+diff --git a/app/Http/Controllers/Cashier/MedicationCashierController.php b/app/Http/Controllers/Cashier/MedicationCashierController.php
+new file mode 100644
+index 0000000..bc4d7fa
+--- /dev/null
++++ b/app/Http/Controllers/Cashier/MedicationCashierController.php
+@@ -0,0 +1,94 @@
++<?php
++
++namespace App\Http\Controllers\Cashier;
++
++use App\Helpers\NotificationHelper;
++use App\Http\Controllers\Controller;
++use App\Models\MedicationRequest;
++use Illuminate\Http\Request;
++
++class MedicationCashierController extends Controller
++{
++    public function index(Request $request)
++    {
++        $orders = MedicationRequest::with([
++
++            'patient',
++            'doctor',
++            'items.medicine',
++
++        ])
++            ->when($request->search, function ($query) use ($request) {
++
++                $query->whereHas('patient', function ($q) use ($request) {
++
++                    $q->where('first_name', 'like', '%' . $request->search . '%')
++                        ->orWhere('last_name', 'like', '%' . $request->search . '%')
++                        ->orWhere('patient_code', 'like', '%' . $request->search . '%');
++
++                });
++
++            })
++            ->when($request->status, function ($query) use ($request) {
++
++                $query->where('status', $request->status);
++
++            })
++            ->latest()
++            ->paginate(20)
++            ->withQueryString();
++
++        return view(
++            'cashier.medication.index',
++            compact('orders')
++        );
++    }
++
++    public function pay(MedicationRequest $medicationRequest)
++    {
++        if ($medicationRequest->status !== 'pending') {
++
++            return back()->with(
++                'error',
++                'This medication request has already been paid or is no longer pending.'
++            );
++        }
++
++        $medicationRequest->update([
++
++            'status' => 'paid',
++            'cashier_id' => auth()->id(),
++            'paid_at' => now(),
++
++        ]);
++
++        NotificationHelper::sendToRole(
++            'pharmacy',
++            'Payment received',
++            'Cashier collected payment for a medication request. Ready for dispensing.',
++            route('pharmacy.medication.index')
++        );
++
++        return back()->with(
++            'success',
++            'Payment collected successfully. Sent to pharmacy for dispensing.'
++        );
++    }
++
++    public function receipt(MedicationRequest $medicationRequest)
++    {
++        $medicationRequest->load([
++
++            'patient',
++            'doctor',
++            'cashier',
++            'items.medicine',
++
++        ]);
++
++        return view(
++            'cashier.medication.receipt',
++            compact('medicationRequest')
++        );
++    }
++}
+diff --git a/app/Http/Controllers/DashboardController.php b/app/Http/Controllers/DashboardController.php
+index 200d08d..32b5e29 100644
+--- a/app/Http/Controllers/DashboardController.php
++++ b/app/Http/Controllers/DashboardController.php
+@@ -398,7 +398,36 @@ public function labDashboard()
+     */
+     public function pharmacyDashboard()
+     {
+-        return view('dashboard.pharmacy.dashboard');
++        $totalMedicines = \App\Models\Medicine::count();
++
++        $totalPrescriptions = \App\Models\MedicationRequest::count();
++
++        $pendingDispensing = \App\Models\MedicationRequest::where('status', 'paid')->count();
++
++        $lowStockCount = \App\Models\Medicine::whereColumn(
++            'stock_quantity',
++            '<=',
++            'minimum_stock'
++        )->count();
++
++        $recentOrders = \App\Models\MedicationRequest::with([
++            'patient',
++            'doctor',
++        ])
++            ->latest()
++            ->take(5)
++            ->get();
++
++        return view(
++            'dashboard.pharmacy.dashboard',
++            compact(
++                'totalMedicines',
++                'totalPrescriptions',
++                'pendingDispensing',
++                'lowStockCount',
++                'recentOrders'
++            )
++        );
+     }
+ 
+ 
+diff --git a/app/Http/Controllers/Doctor/MedicationRequestController.php b/app/Http/Controllers/Doctor/MedicationRequestController.php
+new file mode 100644
+index 0000000..9b84a5f
+--- /dev/null
++++ b/app/Http/Controllers/Doctor/MedicationRequestController.php
+@@ -0,0 +1,321 @@
++<?php
++
++namespace App\Http\Controllers\Doctor;
++
++use App\Helpers\NotificationHelper;
++use App\Http\Controllers\Controller;
++use App\Models\Encounter;
++use App\Models\Medicine;
++use App\Models\MedicationRequest;
++use Illuminate\Http\Request;
++use Illuminate\Support\Facades\DB;
++
++class MedicationRequestController extends Controller
++{
++    public function index(Request $request)
++    {
++        $requests = MedicationRequest::with([
++
++            'patient',
++            'doctor',
++            'items.medicine'
++
++        ])
++            ->when($request->search, function ($query) use ($request) {
++
++                $query->whereHas('patient', function ($q) use ($request) {
++
++                    $q->where('first_name', 'like', '%' . $request->search . '%')
++                        ->orWhere('last_name', 'like', '%' . $request->search . '%')
++                        ->orWhere('patient_code', 'like', '%' . $request->search . '%');
++
++                });
++
++            })
++            ->when($request->status, function ($query) use ($request) {
++
++                $query->where('status', $request->status);
++
++            })
++            ->latest()
++            ->paginate(20)
++            ->withQueryString();
++
++        return view(
++            'doctor.medication.index',
++            compact('requests')
++        );
++    }
++
++    public function create($encounterId)
++    {
++        $encounter = Encounter::with(
++            'patient'
++        )->findOrFail(
++            $encounterId
++        );
++
++        $medicines = Medicine::with('category')
++            ->orderBy('medicine_name')
++            ->get();
++
++        return view(
++            'doctor.medication.create',
++            compact(
++                'encounter',
++                'medicines'
++            )
++        );
++    }
++
++    public function store(
++        Request $request,
++        Encounter $encounter
++    )
++    {
++        $request->validate([
++
++            'medicine_id' => 'required|array|min:1',
++            'medicine_id.*' => 'exists:medicines,id',
++            'quantity' => 'required|array|min:1',
++            'quantity.*' => 'required|integer|min:1',
++
++        ]);
++
++        DB::beginTransaction();
++
++        try {
++
++            $medicines = Medicine::whereIn(
++                'id',
++                $request->medicine_id
++            )->get()->keyBy('id');
++
++            $total = 0;
++
++            $rows = [];
++
++            foreach ($request->medicine_id as $index => $medicineId) {
++
++                $medicine = $medicines->get($medicineId);
++
++                if (! $medicine) {
++                    continue;
++                }
++
++                $qty = (int) ($request->quantity[$index] ?? 1);
++
++                $lineTotal = $medicine->selling_price * $qty;
++
++                $total += $lineTotal;
++
++                $rows[] = [
++
++                    'medicine_id' => $medicine->id,
++                    'dosage' => $request->dosage[$index] ?? null,
++                    'frequency' => $request->frequency[$index] ?? null,
++                    'duration' => $request->duration[$index] ?? null,
++                    'quantity' => $qty,
++                    'unit_price' => $medicine->selling_price,
++                    'total' => $lineTotal,
++                    'instructions' => $request->instructions[$index] ?? null,
++                    'status' => 'pending',
++
++                ];
++            }
++
++            if (empty($rows)) {
++                throw new \Exception('Please select at least one valid medicine.');
++            }
++
++            $medicationRequest = MedicationRequest::create([
++
++                'encounter_id' => $encounter->id,
++                'patient_id' => $encounter->patient_id,
++                'doctor_id' => auth()->id(),
++                'total_cost' => $total,
++                'status' => 'pending',
++                'doctor_note' => $request->doctor_note,
++                'requested_at' => now(),
++
++            ]);
++
++            foreach ($rows as $row) {
++
++                $medicationRequest->items()->create($row);
++
++            }
++
++            NotificationHelper::sendToRole(
++                'cashier',
++                'New Medication Request',
++                'Doctor created a new medication payment request.',
++                route('cashier.medication.index')
++            );
++
++            DB::commit();
++
++            return redirect()
++                ->route(
++                    'doctor.patients.history',
++                    $encounter->patient_id
++                )
++                ->with(
++                    'success',
++                    'Medication request created successfully.'
++                );
++
++        } catch (\Exception $e) {
++
++            DB::rollBack();
++
++            return back()->with(
++
++                'error',
++
++                $e->getMessage()
++
++            )->withInput();
++        }
++    }
++
++    public function show(MedicationRequest $medicationRequest)
++    {
++        $medicationRequest->load([
++
++            'patient',
++            'doctor',
++            'pharmacist',
++            'cashier',
++            'items.medicine',
++
++        ]);
++
++        return view(
++            'doctor.medication.show',
++            compact('medicationRequest')
++        );
++    }
++
++    public function edit(MedicationRequest $medicationRequest)
++    {
++        $medicationRequest->load([
++            'encounter.patient',
++            'items.medicine',
++        ]);
++
++        $medicines = Medicine::with('category')
++            ->orderBy('medicine_name')
++            ->get();
++
++        return view(
++            'doctor.medication.edit',
++            compact(
++                'medicationRequest',
++                'medicines'
++            )
++        );
++    }
++
++    public function update(
++        Request $request,
++        MedicationRequest $medicationRequest
++    )
++    {
++        $request->validate([
++
++            'medicine_id' => 'required|array|min:1',
++            'medicine_id.*' => 'exists:medicines,id',
++            'quantity' => 'required|array|min:1',
++            'quantity.*' => 'required|integer|min:1',
++
++        ]);
++
++        if ($medicationRequest->status !== 'pending') {
++
++            return back()->with(
++                'error',
++                'Only pending (unpaid) medication requests can be edited.'
++            );
++        }
++
++        DB::beginTransaction();
++
++        try {
++
++            $medicines = Medicine::whereIn(
++                'id',
++                $request->medicine_id
++            )->get()->keyBy('id');
++
++            $total = 0;
++
++            $rows = [];
++
++            foreach ($request->medicine_id as $index => $medicineId) {
++
++                $medicine = $medicines->get($medicineId);
++
++                if (! $medicine) {
++                    continue;
++                }
++
++                $qty = (int) ($request->quantity[$index] ?? 1);
++
++                $lineTotal = $medicine->selling_price * $qty;
++
++                $total += $lineTotal;
++
++                $rows[] = [
++
++                    'medicine_id' => $medicine->id,
++                    'dosage' => $request->dosage[$index] ?? null,
++                    'frequency' => $request->frequency[$index] ?? null,
++                    'duration' => $request->duration[$index] ?? null,
++                    'quantity' => $qty,
++                    'unit_price' => $medicine->selling_price,
++                    'total' => $lineTotal,
++                    'instructions' => $request->instructions[$index] ?? null,
++                    'status' => 'pending',
++
++                ];
++            }
++
++            $medicationRequest->update([
++
++                'total_cost' => $total,
++                'doctor_note' => $request->doctor_note,
++
++            ]);
++
++            $medicationRequest->items()->delete();
++
++            foreach ($rows as $row) {
++
++                $medicationRequest->items()->create($row);
++
++            }
++
++            DB::commit();
++
++            return redirect()
++                ->route(
++                    'doctor.patients.history',
++                    $medicationRequest->patient_id
++                )
++                ->with(
++                    'success',
++                    'Medication request updated successfully.'
++                );
++
++        } catch (\Exception $e) {
++
++            DB::rollBack();
++
++            return back()->with(
++                'error',
++                $e->getMessage()
++            )->withInput();
++        }
++    }
++}
+diff --git a/app/Http/Controllers/MedicineCategoryController.php b/app/Http/Controllers/MedicineCategoryController.php
+new file mode 100644
+index 0000000..e7297bd
+--- /dev/null
++++ b/app/Http/Controllers/MedicineCategoryController.php
+@@ -0,0 +1,102 @@
++<?php
++
++namespace App\Http\Controllers;
++
++use App\Models\MedicineCategory;
++use Illuminate\Http\Request;
++
++class MedicineCategoryController extends Controller
++{
++    public function index(Request $request)
++    {
++        $categories = MedicineCategory::withCount('medicines')
++
++            ->when($request->search, function ($query) use ($request) {
++
++                $query->where('name', 'like', '%' . $request->search . '%');
++
++            })
++
++            ->latest()
++            ->paginate(15)
++            ->withQueryString();
++
++        return view(
++            'settings.medicine-categories.index',
++            compact('categories')
++        );
++    }
++
++    public function create()
++    {
++        return view('settings.medicine-categories.create');
++    }
++
++    public function store(Request $request)
++    {
++        $request->validate([
++
++            'name' => 'required|string|unique:medicine_categories,name',
++
++        ]);
++
++        MedicineCategory::create([
++
++            'name' => $request->name,
++
++        ]);
++
++        return redirect()
++            ->route('medicine-categories.index')
++            ->with(
++                'success',
++                'Category created successfully.'
++            );
++    }
++
++    public function edit($id)
++    {
++        $category = MedicineCategory::findOrFail($id);
++
++        return view(
++            'settings.medicine-categories.edit',
++            compact('category')
++        );
++    }
++
++    public function update(Request $request, $id)
++    {
++        $category = MedicineCategory::findOrFail($id);
++
++        $request->validate([
++
++            'name' => 'required|string|unique:medicine_categories,name,' . $category->id,
++
++        ]);
++
++        $category->update([
++
++            'name' => $request->name,
++
++        ]);
++
++        return redirect()
++            ->route('medicine-categories.index')
++            ->with(
++                'success',
++                'Category updated successfully.'
++            );
++    }
++
++    public function destroy($id)
++    {
++        MedicineCategory::findOrFail($id)->delete();
++
++        return redirect()
++            ->route('medicine-categories.index')
++            ->with(
++                'success',
++                'Category deleted successfully.'
++            );
++    }
++}
+diff --git a/app/Http/Controllers/MedicineController.php b/app/Http/Controllers/MedicineController.php
+new file mode 100644
+index 0000000..75cf856
+--- /dev/null
++++ b/app/Http/Controllers/MedicineController.php
+@@ -0,0 +1,254 @@
++<?php
++
++namespace App\Http\Controllers;
++
++use App\Models\Medicine;
++use App\Models\MedicineCategory;
++use App\Models\StockMovement;
++use Illuminate\Http\Request;
++use Illuminate\Support\Facades\DB;
++
++class MedicineController extends Controller
++{
++    public function index(Request $request)
++    {
++        $medicines = Medicine::with('category')
++
++            ->when($request->search, function ($query) use ($request) {
++
++                $query->where('medicine_name', 'like', '%' . $request->search . '%')
++                    ->orWhere('generic_name', 'like', '%' . $request->search . '%')
++                    ->orWhere('barcode', 'like', '%' . $request->search . '%');
++
++            })
++
++            ->when($request->category_id, function ($query) use ($request) {
++
++                $query->where('category_id', $request->category_id);
++
++            })
++
++            ->when($request->low_stock, function ($query) {
++
++                $query->whereColumn('stock_quantity', '<=', 'minimum_stock');
++
++            })
++
++            ->latest()
++            ->paginate(15)
++            ->withQueryString();
++
++        $categories = MedicineCategory::orderBy('name')->get();
++
++        return view(
++            'settings.medicines.index',
++            compact(
++                'medicines',
++                'categories'
++            )
++        );
++    }
++
++    public function create()
++    {
++        $categories = MedicineCategory::orderBy('name')->get();
++
++        return view(
++            'settings.medicines.create',
++            compact('categories')
++        );
++    }
++
++    public function store(Request $request)
++    {
++        $request->validate([
++
++            'medicine_name' => 'required|string',
++            'category_id' => 'nullable|exists:medicine_categories,id',
++            'selling_price' => 'required|numeric|min:0',
++            'buying_price' => 'nullable|numeric|min:0',
++            'stock_quantity' => 'required|integer|min:0',
++            'minimum_stock' => 'nullable|integer|min:0',
++
++        ]);
++
++        DB::beginTransaction();
++
++        try {
++
++            $medicine = Medicine::create([
++
++                'category_id' => $request->category_id,
++                'medicine_name' => $request->medicine_name,
++                'generic_name' => $request->generic_name,
++                'barcode' => $request->barcode,
++                'batch_number' => $request->batch_number,
++                'buying_price' => $request->buying_price ?? 0,
++                'selling_price' => $request->selling_price,
++                'stock_quantity' => $request->stock_quantity,
++                'minimum_stock' => $request->minimum_stock ?? 0,
++                'expiry_date' => $request->expiry_date,
++
++            ]);
++
++            if ($request->stock_quantity > 0) {
++
++                StockMovement::create([
++
++                    'medicine_id' => $medicine->id,
++                    'movement_type' => 'IN',
++                    'quantity' => $request->stock_quantity,
++                    'reference_number' => 'INITIAL-STOCK',
++                    'notes' => 'Initial stock on medicine creation.',
++                    'created_by' => auth()->id(),
++
++                ]);
++            }
++
++            DB::commit();
++
++            return redirect()
++                ->route('medicines.index')
++                ->with(
++                    'success',
++                    'Medicine added successfully.'
++                );
++
++        } catch (\Exception $e) {
++
++            DB::rollBack();
++
++            return back()->with(
++                'error',
++                $e->getMessage()
++            )->withInput();
++        }
++    }
++
++    public function edit($id)
++    {
++        $medicine = Medicine::findOrFail($id);
++
++        $categories = MedicineCategory::orderBy('name')->get();
++
++        return view(
++            'settings.medicines.edit',
++            compact(
++                'medicine',
++                'categories'
++            )
++        );
++    }
++
++    public function update(Request $request, $id)
++    {
++        $medicine = Medicine::findOrFail($id);
++
++        $request->validate([
++
++            'medicine_name' => 'required|string',
++            'category_id' => 'nullable|exists:medicine_categories,id',
++            'selling_price' => 'required|numeric|min:0',
++            'buying_price' => 'nullable|numeric|min:0',
++            'minimum_stock' => 'nullable|integer|min:0',
++
++        ]);
++
++        $medicine->update([
++
++            'category_id' => $request->category_id,
++            'medicine_name' => $request->medicine_name,
++            'generic_name' => $request->generic_name,
++            'barcode' => $request->barcode,
++            'batch_number' => $request->batch_number,
++            'buying_price' => $request->buying_price ?? 0,
++            'selling_price' => $request->selling_price,
++            'minimum_stock' => $request->minimum_stock ?? 0,
++            'expiry_date' => $request->expiry_date,
++
++        ]);
++
++        return redirect()
++            ->route('medicines.index')
++            ->with(
++                'success',
++                'Medicine updated successfully.'
++            );
++    }
++
++    public function destroy($id)
++    {
++        Medicine::findOrFail($id)->delete();
++
++        return redirect()
++            ->route('medicines.index')
++            ->with(
++                'success',
++                'Medicine deleted successfully.'
++            );
++    }
++
++    /**
++     * Adjust stock (restock or manual correction) for a medicine.
++     */
++    public function adjustStock(Request $request, $id)
++    {
++        $request->validate([
++
++            'movement_type' => 'required|in:IN,OUT,ADJUSTMENT,EXPIRED',
++            'quantity' => 'required|integer|min:1',
++            'notes' => 'nullable|string',
++
++        ]);
++
++        $medicine = Medicine::findOrFail($id);
++
++        DB::beginTransaction();
++
++        try {
++
++            if (in_array($request->movement_type, ['OUT', 'EXPIRED'])) {
++
++                if ($medicine->stock_quantity < $request->quantity) {
++
++                    throw new \Exception('Not enough stock to remove that quantity.');
++
++                }
++
++                $medicine->decrement('stock_quantity', $request->quantity);
++
++            } else {
++
++                $medicine->increment('stock_quantity', $request->quantity);
++
++            }
++
++            StockMovement::create([
++
++                'medicine_id' => $medicine->id,
++                'movement_type' => $request->movement_type,
++                'quantity' => $request->quantity,
++                'reference_number' => $request->reference_number,
++                'notes' => $request->notes,
++                'created_by' => auth()->id(),
++
++            ]);
++
++            DB::commit();
++
++            return back()->with(
++                'success',
++                'Stock updated successfully.'
++            );
++
++        } catch (\Exception $e) {
++
++            DB::rollBack();
++
++            return back()->with(
++                'error',
++                $e->getMessage()
++            );
++        }
++    }
++}
+diff --git a/app/Http/Controllers/PatientController.php b/app/Http/Controllers/PatientController.php
+index d06496a..a558d40 100644
+--- a/app/Http/Controllers/PatientController.php
++++ b/app/Http/Controllers/PatientController.php
+@@ -62,6 +62,56 @@ public function store(Request $request)
+             'phone' => 'required',
+         ]);
+ 
++        /*
++        |--------------------------------------------------------------------------
++        | DUPLICATE / RETURNING CUSTOMER CHECK
++        |--------------------------------------------------------------------------
++        | If a patient with the same phone number already exists, this is a
++        | RETURNING customer, not a new one. We must NOT create a second patient
++        | record. Instead we route the front desk into the existing activation
++        | flow:
++        |   - Returned within 15 days of their last activation -> FREE activation
++        |   - Returned after 15 days                            -> PAID reactivation
++        */
++
++        $existing = Patient::where('phone', $request->phone)->first();
++
++        if ($existing) {
++
++            $days = $existing->last_activation_date
++                ? Carbon::parse($existing->last_activation_date)->diffInDays(now())
++                : 999;
++
++            $active = PatientActivation::where('patient_id', $existing->id)
++                ->where('is_current', true)
++                ->exists();
++
++            if ($active) {
++                return redirect()
++                    ->route('patients.show', $existing->id)
++                    ->with(
++                        'error',
++                        'This customer is already registered (' . $existing->patient_code . ') and is already active / waiting in queue.'
++                    );
++            }
++
++            if ($days <= 15) {
++                return redirect()
++                    ->route('patients.activate.form', $existing->id)
++                    ->with(
++                        'success',
++                        'Customer already registered as ' . $existing->patient_code . '. Within 15 days of last visit, so this is a FREE activation, not a new registration.'
++                    );
++            }
++
++            return redirect()
++                ->route('patients.reactivate.form', $existing->id)
++                ->with(
++                    'error',
++                    'Customer already registered as ' . $existing->patient_code . '. It has been more than 15 days since their last visit, so a PAID reactivation is required instead of a new registration.'
++                );
++        }
++
+         DB::beginTransaction();
+ 
+         try {
+diff --git a/app/Http/Controllers/Pharmacy/PharmacyController.php b/app/Http/Controllers/Pharmacy/PharmacyController.php
+new file mode 100644
+index 0000000..85c5b5d
+--- /dev/null
++++ b/app/Http/Controllers/Pharmacy/PharmacyController.php
+@@ -0,0 +1,186 @@
++<?php
++
++namespace App\Http\Controllers\Pharmacy;
++
++use App\Helpers\NotificationHelper;
++use App\Http\Controllers\Controller;
++use App\Models\Medicine;
++use App\Models\MedicationRequest;
++use App\Models\StockMovement;
++use Illuminate\Http\Request;
++use Illuminate\Support\Facades\DB;
++
++class PharmacyController extends Controller
++{
++    public function index(Request $request)
++    {
++        $orders = MedicationRequest::with([
++
++            'patient',
++            'doctor',
++            'items.medicine',
++
++        ])
++            // only show orders that have been paid for (or already dispensed, for history)
++            ->where(function ($query) {
++
++                $query->where('status', 'paid')
++                    ->orWhere('status', 'dispensed');
++
++            })
++            ->when($request->search, function ($query) use ($request) {
++
++                $query->whereHas('patient', function ($q) use ($request) {
++
++                    $q->where('first_name', 'like', '%' . $request->search . '%')
++                        ->orWhere('last_name', 'like', '%' . $request->search . '%')
++                        ->orWhere('patient_code', 'like', '%' . $request->search . '%');
++
++                });
++
++            })
++            ->when($request->status, function ($query) use ($request) {
++
++                $query->where('status', $request->status);
++
++            })
++            ->latest()
++            ->paginate(20)
++            ->withQueryString();
++
++        return view(
++            'pharmacy.medication.index',
++            compact('orders')
++        );
++    }
++
++    public function show(MedicationRequest $medicationRequest)
++    {
++        $medicationRequest->load([
++
++            'patient',
++            'doctor',
++            'items.medicine',
++
++        ]);
++
++        return view(
++            'pharmacy.medication.show',
++            compact('medicationRequest')
++        );
++    }
++
++    /**
++     * Dispense a paid medication request:
++     * - deduct stock_quantity from each medicine
++     * - log a StockMovement ('OUT') for each item
++     * - mark each item and the whole request as dispensed
++     */
++    public function dispense(
++        Request $request,
++        MedicationRequest $medicationRequest
++    )
++    {
++        if ($medicationRequest->status !== 'paid') {
++
++            return back()->with(
++                'error',
++                'Only paid medication requests can be dispensed.'
++            );
++        }
++
++        $medicationRequest->load('items.medicine');
++
++        DB::beginTransaction();
++
++        try {
++
++            $hadOutOfStock = false;
++
++            foreach ($medicationRequest->items as $item) {
++
++                $medicine = $item->medicine;
++
++                if (! $medicine || $medicine->stock_quantity < $item->quantity) {
++
++                    // Not enough stock — flag this line, skip deduction, keep going
++                    $item->update([
++                        'status' => 'out_of_stock',
++                    ]);
++
++                    $hadOutOfStock = true;
++
++                    continue;
++                }
++
++                // 1. Deduct stock
++                $medicine->decrement('stock_quantity', $item->quantity);
++
++                // 2. Log stock movement
++                StockMovement::create([
++
++                    'medicine_id' => $medicine->id,
++                    'movement_type' => 'OUT',
++                    'quantity' => $item->quantity,
++                    'reference_number' => 'MED-' . $medicationRequest->id,
++                    'notes' => 'Dispensed for patient #' . $medicationRequest->patient_id,
++                    'created_by' => auth()->id(),
++
++                ]);
++
++                // 3. Mark item dispensed
++                $item->update([
++
++                    'status' => 'dispensed',
++                    'dispensed_at' => now(),
++
++                ]);
++            }
++
++            $medicationRequest->update([
++
++                'status' => $hadOutOfStock ? 'paid' : 'dispensed',
++                'pharmacist_id' => auth()->id(),
++                'pharmacist_note' => $request->pharmacist_note,
++                'dispensed_at' => $hadOutOfStock ? null : now(),
++
++            ]);
++
++            DB::commit();
++
++            if ($hadOutOfStock) {
++
++                return back()->with(
++                    'error',
++                    'Some items could not be dispensed due to insufficient stock. Please restock and try again.'
++                );
++            }
++
++            NotificationHelper::sendToRole(
++                'doctor',
++                'Medication Dispensed',
++                'Pharmacy dispensed medication request #' . $medicationRequest->id,
++                route('doctor.medication.show', $medicationRequest->id)
++            );
++
++            return redirect()
++                ->route(
++                    'pharmacy.medication.show',
++                    $medicationRequest->id
++                )
++                ->with(
++                    'success',
++                    'Medication dispensed successfully.'
++                );
++
++        } catch (\Exception $e) {
++
++            DB::rollBack();
++
++            return back()->with(
++                'error',
++                $e->getMessage()
++            );
++        }
++    }
++}
+diff --git a/app/Models/Encounter.php b/app/Models/Encounter.php
+index f6c7d59..1c176eb 100644
+--- a/app/Models/Encounter.php
++++ b/app/Models/Encounter.php
+@@ -55,6 +55,13 @@ public function orderSheets()
+             'encounter_id'
+         );
+     }
++    public function medicationRequests()
++    {
++        return $this->hasMany(
++            MedicationRequest::class,
++            'encounter_id'
++        );
++    }
+     public function history()
+     {
+         return $this->hasOne(
+diff --git a/app/Models/MedicationRequest.php b/app/Models/MedicationRequest.php
+new file mode 100644
+index 0000000..9907514
+--- /dev/null
++++ b/app/Models/MedicationRequest.php
+@@ -0,0 +1,81 @@
++<?php
++
++namespace App\Models;
++
++use Illuminate\Database\Eloquent\Model;
++
++class MedicationRequest extends Model
++{
++    protected $fillable = [
++
++        'encounter_id',
++        'patient_id',
++        'doctor_id',
++        'pharmacist_id',
++        'cashier_id',
++        'total_cost',
++        'status',
++        'doctor_note',
++        'pharmacist_note',
++        'requested_at',
++        'paid_at',
++        'dispensed_at',
++
++    ];
++
++    protected $casts = [
++
++        'total_cost' => 'decimal:2',
++        'requested_at' => 'datetime',
++        'paid_at' => 'datetime',
++        'dispensed_at' => 'datetime',
++
++    ];
++
++    /*
++    |--------------------------------------------------------------------------
++    | Relationships
++    |--------------------------------------------------------------------------
++    */
++
++    public function patient()
++    {
++        return $this->belongsTo(Patient::class);
++    }
++
++    public function encounter()
++    {
++        return $this->belongsTo(Encounter::class);
++    }
++
++    public function doctor()
++    {
++        return $this->belongsTo(
++            User::class,
++            'doctor_id'
++        );
++    }
++
++    public function pharmacist()
++    {
++        return $this->belongsTo(
++            User::class,
++            'pharmacist_id'
++        );
++    }
++
++    public function cashier()
++    {
++        return $this->belongsTo(
++            User::class,
++            'cashier_id'
++        );
++    }
++
++    public function items()
++    {
++        return $this->hasMany(
++            MedicationRequestItem::class
++        );
++    }
++}
+diff --git a/app/Models/MedicationRequestItem.php b/app/Models/MedicationRequestItem.php
+new file mode 100644
+index 0000000..8253190
+--- /dev/null
++++ b/app/Models/MedicationRequestItem.php
+@@ -0,0 +1,42 @@
++<?php
++
++namespace App\Models;
++
++use Illuminate\Database\Eloquent\Model;
++
++class MedicationRequestItem extends Model
++{
++    protected $fillable = [
++
++        'medication_request_id',
++        'medicine_id',
++        'dosage',
++        'frequency',
++        'duration',
++        'quantity',
++        'unit_price',
++        'total',
++        'instructions',
++        'status',
++        'dispensed_at',
++
++    ];
++
++    protected $casts = [
++
++        'unit_price' => 'decimal:2',
++        'total' => 'decimal:2',
++        'dispensed_at' => 'datetime',
++
++    ];
++
++    public function medicationRequest()
++    {
++        return $this->belongsTo(MedicationRequest::class);
++    }
++
++    public function medicine()
++    {
++        return $this->belongsTo(Medicine::class);
++    }
++}
+diff --git a/app/Models/Medicine.php b/app/Models/Medicine.php
+index aceb7b9..146c9a2 100644
+--- a/app/Models/Medicine.php
++++ b/app/Models/Medicine.php
+@@ -6,5 +6,58 @@
+ 
+ class Medicine extends Model
+ {
+-    //
++    protected $fillable = [
++
++        'category_id',
++        'medicine_name',
++        'generic_name',
++        'barcode',
++        'batch_number',
++        'buying_price',
++        'selling_price',
++        'stock_quantity',
++        'minimum_stock',
++        'expiry_date',
++
++    ];
++
++    protected $casts = [
++
++        'buying_price' => 'decimal:2',
++        'selling_price' => 'decimal:2',
++        'expiry_date' => 'date',
++
++    ];
++
++    public function category()
++    {
++        return $this->belongsTo(
++            MedicineCategory::class,
++            'category_id'
++        );
++    }
++
++    public function stockMovements()
++    {
++        return $this->hasMany(
++            StockMovement::class
++        );
++    }
++
++    public function requestItems()
++    {
++        return $this->hasMany(
++            MedicationRequestItem::class
++        );
++    }
++
++    public function isLowStock(): bool
++    {
++        return $this->stock_quantity <= $this->minimum_stock;
++    }
++
++    public function isExpired(): bool
++    {
++        return $this->expiry_date && $this->expiry_date->isPast();
++    }
+ }
+diff --git a/app/Models/MedicineCategory.php b/app/Models/MedicineCategory.php
+index 9d84b1c..e9624c1 100644
+--- a/app/Models/MedicineCategory.php
++++ b/app/Models/MedicineCategory.php
+@@ -6,5 +6,15 @@
+ 
+ class MedicineCategory extends Model
+ {
+-    //
++    protected $fillable = [
++        'name',
++    ];
++
++    public function medicines()
++    {
++        return $this->hasMany(
++            Medicine::class,
++            'category_id'
++        );
++    }
+ }
+diff --git a/app/Models/Patient.php b/app/Models/Patient.php
+index ff495c1..f46e5a7 100644
+--- a/app/Models/Patient.php
++++ b/app/Models/Patient.php
+@@ -118,5 +118,13 @@ public function encounters()
+         );
+     }
+ 
++    public function medicationRequests()
++    {
++        return $this->hasMany(
++            MedicationRequest::class,
++            'patient_id'
++        );
++    }
++
+ 
+ }
+diff --git a/app/Models/StockMovement.php b/app/Models/StockMovement.php
+index ba374d7..43fb6a7 100644
+--- a/app/Models/StockMovement.php
++++ b/app/Models/StockMovement.php
+@@ -6,5 +6,27 @@
+ 
+ class StockMovement extends Model
+ {
+-    //
++    protected $fillable = [
++
++        'medicine_id',
++        'movement_type',
++        'quantity',
++        'reference_number',
++        'notes',
++        'created_by',
++
++    ];
++
++    public function medicine()
++    {
++        return $this->belongsTo(Medicine::class);
++    }
++
++    public function creator()
++    {
++        return $this->belongsTo(
++            User::class,
++            'created_by'
++        );
++    }
+ }
+diff --git a/database/migrations/2026_06_23_0806009_create_patient_activations_table.php b/database/migrations/2026_06_23_0806009_create_patient_activations_table.php
+index c0ab4f8..eb18cc9 100644
+--- a/database/migrations/2026_06_23_0806009_create_patient_activations_table.php
++++ b/database/migrations/2026_06_23_0806009_create_patient_activations_table.php
+@@ -27,9 +27,9 @@ public function up(): void
+             $table->decimal('amount',10,2)
+                 ->default(0);
+ 
+-            $table->timestamp('activated_at');
++            $table->timestamp('activated_at')->nullable();
+ 
+-            $table->timestamp('expires_at');
++            $table->timestamp('expires_at')->nullable();
+ 
+             $table->timestamps();
+         });
+diff --git a/database/migrations/2026_08_06_090000_create_medication_requests_table.php b/database/migrations/2026_08_06_090000_create_medication_requests_table.php
+new file mode 100644
+index 0000000..ba0298e
+--- /dev/null
++++ b/database/migrations/2026_08_06_090000_create_medication_requests_table.php
+@@ -0,0 +1,72 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++return new class extends Migration
++{
++    /**
++     * Run the migrations.
++     */
++    public function up(): void
++    {
++        Schema::create('medication_requests', function (Blueprint $table) {
++
++            $table->id();
++
++            $table->foreignId('encounter_id')
++                ->nullable()
++                ->constrained('encounters')
++                ->nullOnDelete();
++
++            $table->foreignId('patient_id')
++                ->constrained('patients')
++                ->cascadeOnDelete();
++
++            $table->foreignId('doctor_id')
++                ->nullable()
++                ->constrained('users')
++                ->nullOnDelete();
++
++            $table->foreignId('pharmacist_id')
++                ->nullable()
++                ->constrained('users')
++                ->nullOnDelete();
++
++            $table->foreignId('cashier_id')
++                ->nullable()
++                ->constrained('users')
++                ->nullOnDelete();
++
++            $table->decimal('total_cost', 12, 2)->default(0);
++
++            $table->enum('status', [
++                'pending',      // waiting for cashier payment
++                'paid',         // paid, waiting for pharmacy to dispense
++                'dispensed',    // fully dispensed by pharmacy
++                'cancelled',
++            ])->default('pending');
++
++            $table->text('doctor_note')->nullable();
++
++            $table->text('pharmacist_note')->nullable();
++
++            $table->timestamp('requested_at')->nullable();
++
++            $table->timestamp('paid_at')->nullable();
++
++            $table->timestamp('dispensed_at')->nullable();
++
++            $table->timestamps();
++        });
++    }
++
++    /**
++     * Reverse the migrations.
++     */
++    public function down(): void
++    {
++        Schema::dropIfExists('medication_requests');
++    }
++};
+diff --git a/database/migrations/2026_08_06_090100_create_medication_request_items_table.php b/database/migrations/2026_08_06_090100_create_medication_request_items_table.php
+new file mode 100644
+index 0000000..cc41669
+--- /dev/null
++++ b/database/migrations/2026_08_06_090100_create_medication_request_items_table.php
+@@ -0,0 +1,57 @@
++<?php
++
++use Illuminate\Database\Migrations\Migration;
++use Illuminate\Database\Schema\Blueprint;
++use Illuminate\Support\Facades\Schema;
++
++return new class extends Migration
++{
++    /**
++     * Run the migrations.
++     */
++    public function up(): void
++    {
++        Schema::create('medication_request_items', function (Blueprint $table) {
++
++            $table->id();
++
++            $table->foreignId('medication_request_id')
++                ->constrained('medication_requests')
++                ->cascadeOnDelete();
++
++            $table->foreignId('medicine_id')
++                ->constrained('medicines')
++                ->restrictOnDelete();
++
++            $table->string('dosage')->nullable();       // e.g. "500mg"
++            $table->string('frequency')->nullable();    // e.g. "3 times a day"
++            $table->string('duration')->nullable();     // e.g. "5 days"
++
++            $table->integer('quantity')->default(1);
++
++            $table->decimal('unit_price', 12, 2)->default(0);
++
++            $table->decimal('total', 12, 2)->default(0);
++
++            $table->text('instructions')->nullable();
++
++            $table->enum('status', [
++                'pending',
++                'dispensed',
++                'out_of_stock',
++            ])->default('pending');
++
++            $table->timestamp('dispensed_at')->nullable();
++
++            $table->timestamps();
++        });
++    }
++
++    /**
++     * Reverse the migrations.
++     */
++    public function down(): void
++    {
++        Schema::dropIfExists('medication_request_items');
++    }
++};
+diff --git a/resources/views/cashier/medication/index.blade.php b/resources/views/cashier/medication/index.blade.php
+new file mode 100644
+index 0000000..6e91763
+--- /dev/null
++++ b/resources/views/cashier/medication/index.blade.php
+@@ -0,0 +1,131 @@
++<x-layout>
++
++    <div class="container-fluid py-4">
++
++        <div class="card border-0 shadow rounded-4">
++
++            <div class="card-header bg-white border-0 py-3">
++                <div class="d-flex justify-content-between align-items-center">
++                    <div>
++                        <h4 class="fw-bold mb-1">💰 Medication Orders</h4>
++                        <small class="text-muted">Doctor medication payment requests</small>
++                    </div>
++                    <span class="badge bg-primary px-3 py-2">{{ $orders->total() }} Orders</span>
++                </div>
++            </div>
++
++            <div class="card-body border-bottom">
++                <form method="GET" action="{{ route('cashier.medication.index') }}">
++                    <div class="row">
++                        <div class="col-md-4">
++                            <input type="text" name="search" class="form-control"
++                                   placeholder="Search patient..." value="{{ request('search') }}">
++                        </div>
++                        <div class="col-md-3">
++                            <select name="status" class="form-control">
++                                <option value="">All Status</option>
++                                <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>Pending</option>
++                                <option value="paid" {{ request('status') == 'paid' ? 'selected' : '' }}>Paid</option>
++                                <option value="dispensed" {{ request('status') == 'dispensed' ? 'selected' : '' }}>Dispensed</option>
++                            </select>
++                        </div>
++                        <div class="col-md-2">
++                            <button class="btn btn-primary w-100">Search</button>
++                        </div>
++                        <div class="col-md-2">
++                            <a href="{{ route('cashier.medication.index') }}" class="btn btn-secondary w-100">Reset</a>
++                        </div>
++                    </div>
++                </form>
++            </div>
++
++            <div class="card-body">
++
++                @if(session('success'))
++                    <div class="alert alert-success">{{ session('success') }}</div>
++                @endif
++
++                @if(session('error'))
++                    <div class="alert alert-danger">{{ session('error') }}</div>
++                @endif
++
++                <div class="table-responsive">
++                    <table class="table table-hover align-middle table-bordered">
++                        <thead class="table-light">
++                            <tr>
++                                <th>#</th>
++                                <th>Patient</th>
++                                <th>Doctor</th>
++                                <th>Medicines</th>
++                                <th>Total Cost</th>
++                                <th>Status</th>
++                                <th class="text-center">Action</th>
++                            </tr>
++                        </thead>
++                        <tbody>
++                            @forelse($orders as $order)
++                                <tr>
++                                    <td>{{ ($orders->currentPage() - 1) * $orders->perPage() + $loop->iteration }}</td>
++                                    <td>
++                                        <div class="fw-semibold">
++                                            {{ $order->patient->first_name }} {{ $order->patient->last_name }}
++                                        </div>
++                                        <small class="text-muted">Card: {{ $order->patient->patient_code }}</small>
++                                    </td>
++                                    <td>Dr. {{ optional($order->doctor)->first_name ?? '-' }}</td>
++                                    <td>
++                                        <div class="d-flex flex-wrap gap-1">
++                                            @foreach($order->items as $item)
++                                                <span class="badge bg-light text-dark border">
++                                                    {{ optional($item->medicine)->medicine_name }}
++                                                </span>
++                                            @endforeach
++                                        </div>
++                                    </td>
++                                    <td><span class="fw-bold text-success">{{ number_format($order->total_cost, 2) }} ETB</span></td>
++                                    <td>
++                                        @if($order->status == 'pending')
++                                            <span class="badge bg-warning text-dark">Pending</span>
++                                        @elseif($order->status == 'paid')
++                                            <span class="badge bg-info text-dark">Paid</span>
++                                        @elseif($order->status == 'dispensed')
++                                            <span class="badge bg-success">Dispensed</span>
++                                        @else
++                                            <span class="badge bg-danger">Cancelled</span>
++                                        @endif
++                                    </td>
++                                    <td class="text-center">
++                                        @if($order->status == 'pending')
++                                            <form method="POST" action="{{ route('cashier.medication.pay', $order->id) }}" class="d-inline">
++                                                @csrf
++                                                <button class="btn btn-sm btn-success" onclick="return confirm('Confirm payment collected?')">
++                                                    Collect Payment
++                                                </button>
++                                            </form>
++                                        @else
++                                            <a href="{{ route('cashier.medication.receipt', $order->id) }}" class="btn btn-sm btn-info">
++                                                Receipt
++                                            </a>
++                                        @endif
++                                    </td>
++                                </tr>
++                            @empty
++                                <tr>
++                                    <td colspan="7" class="text-center py-4 text-muted">No medication orders found</td>
++                                </tr>
++                            @endforelse
++                        </tbody>
++                    </table>
++                </div>
++
++            </div>
++
++            <div class="card-footer">
++                {{ $orders->links() }}
++            </div>
++
++        </div>
++
++    </div>
++
++</x-layout>
+diff --git a/resources/views/cashier/medication/receipt.blade.php b/resources/views/cashier/medication/receipt.blade.php
+new file mode 100644
+index 0000000..5ef2b3c
+--- /dev/null
++++ b/resources/views/cashier/medication/receipt.blade.php
+@@ -0,0 +1,82 @@
++<x-layout>
++
++    <div class="container py-4">
++
++        <div class="card shadow border-0 mx-auto" style="max-width:750px;">
++
++            <div class="card-body p-5">
++
++                <div class="text-center mb-4">
++                    <h3 class="fw-bold">Niyana Medium Clinic</h3>
++                    <p class="text-muted mb-1">MEDICATION PAYMENT RECEIPT</p>
++                    <small>{{ now()->format('d M Y H:i') }}</small>
++                </div>
++
++                <hr>
++
++                <div class="row mb-4">
++                    <div class="col-md-6">
++                        <strong>Patient</strong>
++                        <p>
++                            {{ $medicationRequest->patient->first_name }}
++                            {{ $medicationRequest->patient->last_name }}
++                            <br>
++                            <small class="text-muted">Card: {{ $medicationRequest->patient->patient_code }}</small>
++                        </p>
++                    </div>
++                    <div class="col-md-6 text-md-end">
++                        <strong>Doctor</strong>
++                        <p>Dr. {{ optional($medicationRequest->doctor)->first_name ?? '-' }}</p>
++                    </div>
++                </div>
++
++                <table class="table table-bordered">
++                    <thead class="table-light">
++                        <tr>
++                            <th>Medicine</th>
++                            <th>Qty</th>
++                            <th>Unit Price</th>
++                            <th class="text-end">Total</th>
++                        </tr>
++                    </thead>
++                    <tbody>
++                        @foreach($medicationRequest->items as $item)
++                            <tr>
++                                <td>{{ optional($item->medicine)->medicine_name }}</td>
++                                <td>{{ $item->quantity }}</td>
++                                <td>{{ number_format($item->unit_price, 2) }}</td>
++                                <td class="text-end">{{ number_format($item->total, 2) }}</td>
++                            </tr>
++                        @endforeach
++                    </tbody>
++                    <tfoot>
++                        <tr>
++                            <th colspan="3" class="text-end">Grand Total</th>
++                            <th class="text-end">{{ number_format($medicationRequest->total_cost, 2) }} ETB</th>
++                        </tr>
++                    </tfoot>
++                </table>
++
++                <div class="row mt-4">
++                    <div class="col-md-6">
++                        <strong>Cashier</strong>
++                        <p>{{ optional($medicationRequest->cashier)->first_name ?? '-' }}</p>
++                    </div>
++                    <div class="col-md-6 text-md-end">
++                        <strong>Paid At</strong>
++                        <p>{{ optional($medicationRequest->paid_at)->format('d M Y H:i') ?? '-' }}</p>
++                    </div>
++                </div>
++
++                <div class="text-center mt-4">
++                    <button onclick="window.print()" class="btn btn-primary">Print Receipt</button>
++                    <a href="{{ route('cashier.medication.index') }}" class="btn btn-outline-secondary">Back</a>
++                </div>
++
++            </div>
++
++        </div>
++
++    </div>
++
++</x-layout>
+diff --git a/resources/views/dashboard/pharmacy/dashboard.blade.php b/resources/views/dashboard/pharmacy/dashboard.blade.php
+index a341f5d..d90ad7e 100644
+--- a/resources/views/dashboard/pharmacy/dashboard.blade.php
++++ b/resources/views/dashboard/pharmacy/dashboard.blade.php
+@@ -34,7 +34,7 @@
+ 
+                     <div class="dash-widget-info text-right">
+ 
+-                        <h3>540</h3>
++                        <h3>{{ $totalMedicines }}</h3>
+ 
+                         <span class="widget-title2">
+                             Medicines
+@@ -58,7 +58,7 @@
+ 
+                     <div class="dash-widget-info text-right">
+ 
+-                        <h3>210</h3>
++                        <h3>{{ $totalPrescriptions }}</h3>
+ 
+                         <span class="widget-title1">
+                             Prescriptions
+@@ -82,7 +82,7 @@
+ 
+                     <div class="dash-widget-info text-right">
+ 
+-                        <h3>35</h3>
++                        <h3>{{ $pendingDispensing }}</h3>
+ 
+                         <span class="widget-title3">
+                             Pending Dispensing
+@@ -97,8 +97,78 @@
+ 
+         </div>
+ 
++        @if($lowStockCount > 0)
++            <div class="alert alert-warning d-flex justify-content-between align-items-center">
++                <span>
++                    <i class="fa fa-exclamation-triangle"></i>
++                    {{ $lowStockCount }} medicine(s) are at or below minimum stock level.
++                </span>
++                <a href="{{ route('medicines.index', ['low_stock' => 1]) }}" class="btn btn-sm btn-dark">
++                    View Low Stock
++                </a>
++            </div>
++        @endif
++
++        <!-- Quick Links -->
++        <div class="row mb-3">
++            <div class="col-12 d-flex gap-2 flex-wrap">
++                <a href="{{ route('pharmacy.medication.index') }}" class="btn btn-primary">
++                    <i class="fa fa-list"></i> Medication Orders
++                </a>
++                <a href="{{ route('medicines.index') }}" class="btn btn-outline-primary">
++                    <i class="fa fa-medkit"></i> Medicine Inventory
++                </a>
++                <a href="{{ route('medicine-categories.index') }}" class="btn btn-outline-secondary">
++                    <i class="fa fa-tags"></i> Medicine Categories
++                </a>
++            </div>
++        </div>
++
++        <!-- Recent Medication Requests -->
++        <div class="card">
++            <div class="card-header">
++                <h5 class="mb-0">Recent Medication Requests</h5>
++            </div>
++            <div class="card-body p-0">
++                <div class="table-responsive">
++                    <table class="table table-hover mb-0">
++                        <thead class="table-light">
++                            <tr>
++                                <th>#</th>
++                                <th>Patient</th>
++                                <th>Doctor</th>
++                                <th>Status</th>
++                                <th>Total</th>
++                                <th>Date</th>
++                                <th></th>
++                            </tr>
++                        </thead>
++                        <tbody>
++                            @forelse($recentOrders as $order)
++                                <tr>
++                                    <td>MED-{{ $order->id }}</td>
++                                    <td>{{ optional($order->patient)->first_name }} {{ optional($order->patient)->last_name }}</td>
++                                    <td>Dr. {{ optional($order->doctor)->first_name ?? '-' }}</td>
++                                    <td><span class="badge bg-info text-dark">{{ ucfirst($order->status) }}</span></td>
++                                    <td>{{ number_format($order->total_cost, 2) }} ETB</td>
++                                    <td>{{ $order->created_at->format('d M Y') }}</td>
++                                    <td>
++                                        <a href="{{ route('pharmacy.medication.show', $order->id) }}" class="btn btn-sm btn-info">View</a>
++                                    </td>
++                                </tr>
++                            @empty
++                                <tr>
++                                    <td colspan="7" class="text-center py-4 text-muted">No medication requests yet</td>
++                                </tr>
++                            @endforelse
++                        </tbody>
++                    </table>
++                </div>
++            </div>
++        </div>
++
+         <!-- Charts -->
+-        <div class="row">
++        <div class="row mt-3">
+ 
+             <!-- Medicine Stock Trends -->
+             <div class="col-12 col-md-6 col-lg-6 col-xl-6">
+diff --git a/resources/views/doctor/medication/create.blade.php b/resources/views/doctor/medication/create.blade.php
+new file mode 100644
+index 0000000..2f92b08
+--- /dev/null
++++ b/resources/views/doctor/medication/create.blade.php
+@@ -0,0 +1,212 @@
++<x-layout>
++
++    <div class="container-fluid py-4">
++
++        {{-- HEADER --}}
++        <div class="card border-0 shadow-sm rounded-4 mb-4">
++            <div class="card-body d-flex justify-content-between align-items-center">
++                <div>
++                    <h3 class="fw-bold mb-1 text-primary">💊 Medication / Prescription Form</h3>
++                    <small class="text-muted">Niyana Medium Clinic</small>
++                </div>
++                <span class="badge bg-primary fs-6 px-3 py-2">{{ now()->format('d-M-Y') }}</span>
++            </div>
++        </div>
++
++        {{-- PATIENT INFO --}}
++        <div class="card border-0 shadow-sm rounded-4 mb-4">
++            <div class="card-body">
++                <div class="row g-4">
++                    <div class="col-md-3">
++                        <small class="text-muted">Patient Name</small>
++                        <div class="fw-bold fs-5">
++                            {{ optional($encounter->patient)->first_name }}
++                            {{ optional($encounter->patient)->last_name }}
++                        </div>
++                    </div>
++                    <div class="col-md-2">
++                        <small class="text-muted">Age</small>
++                        <div class="fw-bold">{{ optional($encounter->patient)->age ?? '-' }}</div>
++                    </div>
++                    <div class="col-md-2">
++                        <small class="text-muted">Gender</small>
++                        <div class="fw-bold">{{ optional($encounter->patient)->gender ?? '-' }}</div>
++                    </div>
++                    <div class="col-md-3">
++                        <small class="text-muted">Card No</small>
++                        <div class="fw-bold">{{ optional($encounter->patient)->patient_code ?? '-' }}</div>
++                    </div>
++                    <div class="col-md-2">
++                        <small class="text-muted">Encounter</small>
++                        <div class="fw-bold">#{{ $encounter->id }}</div>
++                    </div>
++                </div>
++            </div>
++        </div>
++
++        {{-- ERRORS --}}
++        @if($errors->any())
++            <div class="alert alert-danger rounded-4">
++                <ul class="mb-0">
++                    @foreach($errors->all() as $error)
++                        <li>{{ $error }}</li>
++                    @endforeach
++                </ul>
++            </div>
++        @endif
++
++        @if(session('error'))
++            <div class="alert alert-danger rounded-4">{{ session('error') }}</div>
++        @endif
++
++        <form method="POST" action="{{ route('doctor.medication.store', $encounter->id) }}" id="medForm">
++            @csrf
++
++            {{-- ITEMS --}}
++            <div class="card border-0 shadow-sm rounded-4 mb-4">
++                <div class="card-header bg-light border-0 d-flex justify-content-between align-items-center">
++                    <h5 class="fw-bold mb-0">Prescribed Medicines</h5>
++                    <button type="button" class="btn btn-sm btn-success" id="addRowBtn">+ Add Medicine</button>
++                </div>
++
++                <div class="card-body">
++                    <div class="table-responsive">
++                        <table class="table table-bordered align-middle" id="medTable">
++                            <thead class="table-light">
++                                <tr>
++                                    <th style="min-width:220px">Medicine</th>
++                                    <th>Dosage</th>
++                                    <th>Frequency</th>
++                                    <th>Duration</th>
++                                    <th style="width:100px">Qty</th>
++                                    <th style="width:120px">Unit Price</th>
++                                    <th style="width:120px">Line Total</th>
++                                    <th>Instructions</th>
++                                    <th width="40"></th>
++                                </tr>
++                            </thead>
++                            <tbody id="medTableBody">
++                                {{-- rows injected by JS, template below --}}
++                            </tbody>
++                        </table>
++                    </div>
++                </div>
++            </div>
++
++            {{-- NOTE + TOTAL --}}
++            <div class="card border-0 shadow-sm rounded-4 mb-4">
++                <div class="card-body">
++                    <div class="row g-4">
++                        <div class="col-md-8">
++                            <label class="form-label fw-bold">Doctor Note</label>
++                            <textarea name="doctor_note" class="form-control" rows="2">{{ old('doctor_note') }}</textarea>
++                        </div>
++                        <div class="col-md-4 text-end">
++                            <h5 class="fw-bold text-success mb-1">💰 Total Cost</h5>
++                            <div class="fs-3 fw-bold" id="grandTotal">0.00 ETB</div>
++                        </div>
++                    </div>
++                </div>
++            </div>
++
++            <div class="d-flex justify-content-end gap-2">
++                <a href="{{ url()->previous() }}" class="btn btn-outline-secondary">Cancel</a>
++                <button type="submit" class="btn btn-success px-4" id="submitBtn" disabled>
++                    💊 Send to Cashier
++                </button>
++            </div>
++
++        </form>
++
++    </div>
++
++    {{-- HIDDEN ROW TEMPLATE --}}
++    <template id="rowTemplate">
++        <tr class="med-row">
++            <td>
++                <select name="medicine_id[]" class="form-control medicine-select" required>
++                    <option value="">-- Select Medicine --</option>
++                    @foreach($medicines as $medicine)
++                        <option value="{{ $medicine->id }}"
++                            data-price="{{ $medicine->selling_price }}"
++                            data-stock="{{ $medicine->stock_quantity }}">
++                            {{ $medicine->medicine_name }}
++                            ({{ $medicine->stock_quantity }} in stock - {{ number_format($medicine->selling_price, 2) }} ETB)
++                        </option>
++                    @endforeach
++                </select>
++            </td>
++            <td><input type="text" name="dosage[]" class="form-control" placeholder="e.g. 500mg"></td>
++            <td><input type="text" name="frequency[]" class="form-control" placeholder="e.g. 3x/day"></td>
++            <td><input type="text" name="duration[]" class="form-control" placeholder="e.g. 5 days"></td>
++            <td><input type="number" name="quantity[]" class="form-control qty-input" min="1" value="1" required></td>
++            <td><input type="text" class="form-control unit-price-display" value="0.00" readonly></td>
++            <td><input type="text" class="form-control line-total-display" value="0.00" readonly></td>
++            <td><input type="text" name="instructions[]" class="form-control" placeholder="Take after meal..."></td>
++            <td class="text-center">
++                <button type="button" class="btn btn-sm btn-danger remove-row">&times;</button>
++            </td>
++        </tr>
++    </template>
++
++    <script>
++        document.addEventListener('DOMContentLoaded', function () {
++
++            const tbody = document.getElementById('medTableBody');
++            const template = document.getElementById('rowTemplate');
++            const addBtn = document.getElementById('addRowBtn');
++            const grandTotalEl = document.getElementById('grandTotal');
++            const submitBtn = document.getElementById('submitBtn');
++
++            function calculateTotals() {
++
++                let grandTotal = 0;
++
++                document.querySelectorAll('.med-row').forEach(function (row) {
++
++                    const select = row.querySelector('.medicine-select');
++                    const qtyInput = row.querySelector('.qty-input');
++                    const priceDisplay = row.querySelector('.unit-price-display');
++                    const lineTotalDisplay = row.querySelector('.line-total-display');
++
++                    const selectedOption = select.options[select.selectedIndex];
++                    const price = selectedOption ? parseFloat(selectedOption.dataset.price || 0) : 0;
++                    const qty = parseFloat(qtyInput.value || 0);
++
++                    const lineTotal = price * qty;
++
++                    priceDisplay.value = price.toFixed(2);
++                    lineTotalDisplay.value = lineTotal.toFixed(2);
++
++                    grandTotal += lineTotal;
++                });
++
++                grandTotalEl.textContent = grandTotal.toFixed(2) + ' ETB';
++
++                submitBtn.disabled = document.querySelectorAll('.med-row').length === 0;
++            }
++
++            function addRow() {
++                const clone = template.content.cloneNode(true);
++                tbody.appendChild(clone);
++
++                const newRow = tbody.lastElementChild;
++
++                newRow.querySelector('.medicine-select').addEventListener('change', calculateTotals);
++                newRow.querySelector('.qty-input').addEventListener('input', calculateTotals);
++                newRow.querySelector('.remove-row').addEventListener('click', function () {
++                    newRow.remove();
++                    calculateTotals();
++                });
++
++                calculateTotals();
++            }
++
++            addBtn.addEventListener('click', addRow);
++
++            // start with one row
++            addRow();
++        });
++    </script>
++
++</x-layout>
+diff --git a/resources/views/doctor/medication/edit.blade.php b/resources/views/doctor/medication/edit.blade.php
+new file mode 100644
+index 0000000..e9a3705
+--- /dev/null
++++ b/resources/views/doctor/medication/edit.blade.php
+@@ -0,0 +1,189 @@
++<x-layout>
++
++    <div class="container-fluid py-4">
++
++        <div class="card border-0 shadow-sm rounded-4 mb-4">
++            <div class="card-body d-flex justify-content-between align-items-center">
++                <div>
++                    <h3 class="fw-bold mb-1 text-primary">💊 Edit Medication Request MED-{{ $medicationRequest->id }}</h3>
++                    <small class="text-muted">Niyana Medium Clinic</small>
++                </div>
++                <span class="badge bg-primary fs-6 px-3 py-2">{{ now()->format('d-M-Y') }}</span>
++            </div>
++        </div>
++
++        @if($errors->any())
++            <div class="alert alert-danger rounded-4">
++                <ul class="mb-0">
++                    @foreach($errors->all() as $error)
++                        <li>{{ $error }}</li>
++                    @endforeach
++                </ul>
++            </div>
++        @endif
++
++        <form method="POST" action="{{ route('doctor.medication.update', $medicationRequest->id) }}" id="medForm">
++            @csrf
++            @method('PUT')
++
++            <div class="card border-0 shadow-sm rounded-4 mb-4">
++                <div class="card-header bg-light border-0 d-flex justify-content-between align-items-center">
++                    <h5 class="fw-bold mb-0">Prescribed Medicines</h5>
++                    <button type="button" class="btn btn-sm btn-success" id="addRowBtn">+ Add Medicine</button>
++                </div>
++
++                <div class="card-body">
++                    <div class="table-responsive">
++                        <table class="table table-bordered align-middle" id="medTable">
++                            <thead class="table-light">
++                                <tr>
++                                    <th style="min-width:220px">Medicine</th>
++                                    <th>Dosage</th>
++                                    <th>Frequency</th>
++                                    <th>Duration</th>
++                                    <th style="width:100px">Qty</th>
++                                    <th style="width:120px">Unit Price</th>
++                                    <th style="width:120px">Line Total</th>
++                                    <th>Instructions</th>
++                                    <th width="40"></th>
++                                </tr>
++                            </thead>
++                            <tbody id="medTableBody"></tbody>
++                        </table>
++                    </div>
++                </div>
++            </div>
++
++            <div class="card border-0 shadow-sm rounded-4 mb-4">
++                <div class="card-body">
++                    <div class="row g-4">
++                        <div class="col-md-8">
++                            <label class="form-label fw-bold">Doctor Note</label>
++                            <textarea name="doctor_note" class="form-control" rows="2">{{ old('doctor_note', $medicationRequest->doctor_note) }}</textarea>
++                        </div>
++                        <div class="col-md-4 text-end">
++                            <h5 class="fw-bold text-success mb-1">💰 Total Cost</h5>
++                            <div class="fs-3 fw-bold" id="grandTotal">0.00 ETB</div>
++                        </div>
++                    </div>
++                </div>
++            </div>
++
++            <div class="d-flex justify-content-end gap-2">
++                <a href="{{ url()->previous() }}" class="btn btn-outline-secondary">Cancel</a>
++                <button type="submit" class="btn btn-success px-4" id="submitBtn" disabled>Update Request</button>
++            </div>
++
++        </form>
++
++    </div>
++
++    <template id="rowTemplate">
++        <tr class="med-row">
++            <td>
++                <select name="medicine_id[]" class="form-control medicine-select" required>
++                    <option value="">-- Select Medicine --</option>
++                    @foreach($medicines as $medicine)
++                        <option value="{{ $medicine->id }}"
++                            data-price="{{ $medicine->selling_price }}"
++                            data-stock="{{ $medicine->stock_quantity }}">
++                            {{ $medicine->medicine_name }}
++                            ({{ $medicine->stock_quantity }} in stock - {{ number_format($medicine->selling_price, 2) }} ETB)
++                        </option>
++                    @endforeach
++                </select>
++            </td>
++            <td><input type="text" name="dosage[]" class="form-control row-dosage" placeholder="e.g. 500mg"></td>
++            <td><input type="text" name="frequency[]" class="form-control row-frequency" placeholder="e.g. 3x/day"></td>
++            <td><input type="text" name="duration[]" class="form-control row-duration" placeholder="e.g. 5 days"></td>
++            <td><input type="number" name="quantity[]" class="form-control qty-input" min="1" value="1" required></td>
++            <td><input type="text" class="form-control unit-price-display" value="0.00" readonly></td>
++            <td><input type="text" class="form-control line-total-display" value="0.00" readonly></td>
++            <td><input type="text" name="instructions[]" class="form-control row-instructions" placeholder="Take after meal..."></td>
++            <td class="text-center">
++                <button type="button" class="btn btn-sm btn-danger remove-row">&times;</button>
++            </td>
++        </tr>
++    </template>
++
++    <script>
++        document.addEventListener('DOMContentLoaded', function () {
++
++            const existingItems = @json($medicationRequest->items->map(function ($item) {
++                return [
++                    'medicine_id' => $item->medicine_id,
++                    'dosage' => $item->dosage,
++                    'frequency' => $item->frequency,
++                    'duration' => $item->duration,
++                    'quantity' => $item->quantity,
++                    'instructions' => $item->instructions,
++                ];
++            }));
++
++            const tbody = document.getElementById('medTableBody');
++            const template = document.getElementById('rowTemplate');
++            const addBtn = document.getElementById('addRowBtn');
++            const grandTotalEl = document.getElementById('grandTotal');
++            const submitBtn = document.getElementById('submitBtn');
++
++            function calculateTotals() {
++                let grandTotal = 0;
++
++                document.querySelectorAll('.med-row').forEach(function (row) {
++                    const select = row.querySelector('.medicine-select');
++                    const qtyInput = row.querySelector('.qty-input');
++                    const priceDisplay = row.querySelector('.unit-price-display');
++                    const lineTotalDisplay = row.querySelector('.line-total-display');
++
++                    const selectedOption = select.options[select.selectedIndex];
++                    const price = selectedOption ? parseFloat(selectedOption.dataset.price || 0) : 0;
++                    const qty = parseFloat(qtyInput.value || 0);
++
++                    const lineTotal = price * qty;
++
++                    priceDisplay.value = price.toFixed(2);
++                    lineTotalDisplay.value = lineTotal.toFixed(2);
++
++                    grandTotal += lineTotal;
++                });
++
++                grandTotalEl.textContent = grandTotal.toFixed(2) + ' ETB';
++                submitBtn.disabled = document.querySelectorAll('.med-row').length === 0;
++            }
++
++            function addRow(prefill) {
++                const clone = template.content.cloneNode(true);
++                tbody.appendChild(clone);
++
++                const newRow = tbody.lastElementChild;
++
++                if (prefill) {
++                    newRow.querySelector('.medicine-select').value = prefill.medicine_id;
++                    newRow.querySelector('.row-dosage').value = prefill.dosage || '';
++                    newRow.querySelector('.row-frequency').value = prefill.frequency || '';
++                    newRow.querySelector('.row-duration').value = prefill.duration || '';
++                    newRow.querySelector('.qty-input').value = prefill.quantity || 1;
++                    newRow.querySelector('.row-instructions').value = prefill.instructions || '';
++                }
++
++                newRow.querySelector('.medicine-select').addEventListener('change', calculateTotals);
++                newRow.querySelector('.qty-input').addEventListener('input', calculateTotals);
++                newRow.querySelector('.remove-row').addEventListener('click', function () {
++                    newRow.remove();
++                    calculateTotals();
++                });
++
++                calculateTotals();
++            }
++
++            addBtn.addEventListener('click', function () { addRow(null); });
++
++            if (existingItems.length > 0) {
++                existingItems.forEach(function (item) { addRow(item); });
++            } else {
++                addRow(null);
++            }
++        });
++    </script>
++
++</x-layout>
+diff --git a/resources/views/doctor/medication/index.blade.php b/resources/views/doctor/medication/index.blade.php
+new file mode 100644
+index 0000000..018a7f5
+--- /dev/null
++++ b/resources/views/doctor/medication/index.blade.php
+@@ -0,0 +1,90 @@
++<x-layout>
++
++    <div class="container py-4">
++
++        <div class="card shadow border-0">
++
++            <div class="card-header bg-primary text-white">
++                <div class="d-flex justify-content-between align-items-center">
++                    <h4 class="mb-0">Medication Requests</h4>
++
++                    <form method="GET" action="{{ route('doctor.medication.index') }}" class="d-flex gap-2">
++                        <input type="text" name="search" class="form-control"
++                               placeholder="Search patient..." value="{{ request('search') }}" style="width:250px">
++                        <button class="btn btn-light">Search</button>
++                        <a href="{{ route('doctor.medication.index') }}" class="btn btn-warning">Reset</a>
++                    </form>
++                </div>
++            </div>
++
++            <div class="card-body p-0">
++                <div class="table-responsive">
++                    <table class="table table-hover mb-0">
++                        <thead class="table-light">
++                            <tr>
++                                <th>ID</th>
++                                <th>Patient</th>
++                                <th>Medicines</th>
++                                <th>Status</th>
++                                <th>Total Cost</th>
++                                <th>Date</th>
++                                <th width="120">Action</th>
++                            </tr>
++                        </thead>
++                        <tbody>
++                            @forelse($requests as $req)
++                                <tr>
++                                    <td>MED-{{ $req->id }}</td>
++                                    <td>
++                                        {{ optional($req->patient)->first_name }}
++                                        {{ optional($req->patient)->last_name }}
++                                    </td>
++                                    <td>
++                                        <div class="d-flex flex-wrap gap-1">
++                                            @foreach($req->items as $item)
++                                                <span class="badge bg-light text-dark border">
++                                                    {{ optional($item->medicine)->medicine_name }}
++                                                </span>
++                                            @endforeach
++                                        </div>
++                                    </td>
++                                    <td>
++                                        <span class="badge
++                                            @if($req->status == 'dispensed') bg-success
++                                            @elseif($req->status == 'paid') bg-info text-dark
++                                            @elseif($req->status == 'cancelled') bg-danger
++                                            @else bg-warning text-dark @endif">
++                                            {{ ucfirst($req->status) }}
++                                        </span>
++                                    </td>
++                                    <td>{{ number_format($req->total_cost, 2) }} ETB</td>
++                                    <td>{{ $req->created_at->format('d M Y') }}</td>
++                                    <td>
++                                        <a href="{{ route('doctor.medication.show', $req->id) }}"
++                                           class="btn btn-sm btn-info">View</a>
++
++                                        @if($req->status == 'pending')
++                                            <a href="{{ route('doctor.medication.edit', $req->id) }}"
++                                               class="btn btn-sm btn-warning">Edit</a>
++                                        @endif
++                                    </td>
++                                </tr>
++                            @empty
++                                <tr>
++                                    <td colspan="7" class="text-center py-4 text-muted">No medication requests found</td>
++                                </tr>
++                            @endforelse
++                        </tbody>
++                    </table>
++                </div>
++            </div>
++
++            <div class="card-footer">
++                {{ $requests->links() }}
++            </div>
++
++        </div>
++
++    </div>
++
++</x-layout>
+diff --git a/resources/views/doctor/medication/show.blade.php b/resources/views/doctor/medication/show.blade.php
+new file mode 100644
+index 0000000..dd841ac
+--- /dev/null
++++ b/resources/views/doctor/medication/show.blade.php
+@@ -0,0 +1,116 @@
++<x-layout>
++
++    <div class="container py-4">
++
++        <div class="card shadow border-0 rounded-4">
++
++            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
++                <h4 class="mb-0">Medication Request MED-{{ $medicationRequest->id }}</h4>
++                <span class="badge
++                    @if($medicationRequest->status == 'dispensed') bg-success
++                    @elseif($medicationRequest->status == 'paid') bg-info text-dark
++                    @elseif($medicationRequest->status == 'cancelled') bg-danger
++                    @else bg-warning text-dark @endif fs-6">
++                    {{ ucfirst($medicationRequest->status) }}
++                </span>
++            </div>
++
++            <div class="card-body">
++
++                @if(session('success'))
++                    <div class="alert alert-success">{{ session('success') }}</div>
++                @endif
++
++                <div class="row mb-4">
++                    <div class="col-md-3">
++                        <small class="text-muted">Patient</small>
++                        <div class="fw-bold">
++                            {{ optional($medicationRequest->patient)->first_name }}
++                            {{ optional($medicationRequest->patient)->last_name }}
++                        </div>
++                    </div>
++                    <div class="col-md-3">
++                        <small class="text-muted">Prescribed By</small>
++                        <div class="fw-bold">Dr. {{ optional($medicationRequest->doctor)->first_name ?? '-' }}</div>
++                    </div>
++                    <div class="col-md-3">
++                        <small class="text-muted">Paid To</small>
++                        <div class="fw-bold">{{ optional($medicationRequest->cashier)->first_name ?? '-' }}</div>
++                    </div>
++                    <div class="col-md-3">
++                        <small class="text-muted">Dispensed By</small>
++                        <div class="fw-bold">{{ optional($medicationRequest->pharmacist)->first_name ?? '-' }}</div>
++                    </div>
++                </div>
++
++                <div class="table-responsive">
++                    <table class="table table-bordered">
++                        <thead class="table-light">
++                            <tr>
++                                <th>Medicine</th>
++                                <th>Dosage</th>
++                                <th>Frequency</th>
++                                <th>Duration</th>
++                                <th>Qty</th>
++                                <th>Unit Price</th>
++                                <th>Total</th>
++                                <th>Instructions</th>
++                                <th>Status</th>
++                            </tr>
++                        </thead>
++                        <tbody>
++                            @foreach($medicationRequest->items as $item)
++                                <tr>
++                                    <td>{{ optional($item->medicine)->medicine_name }}</td>
++                                    <td>{{ $item->dosage ?? '-' }}</td>
++                                    <td>{{ $item->frequency ?? '-' }}</td>
++                                    <td>{{ $item->duration ?? '-' }}</td>
++                                    <td>{{ $item->quantity }}</td>
++                                    <td>{{ number_format($item->unit_price, 2) }}</td>
++                                    <td>{{ number_format($item->total, 2) }}</td>
++                                    <td>{{ $item->instructions ?? '-' }}</td>
++                                    <td>
++                                        <span class="badge
++                                            @if($item->status == 'dispensed') bg-success
++                                            @elseif($item->status == 'out_of_stock') bg-danger
++                                            @else bg-warning text-dark @endif">
++                                            {{ ucfirst(str_replace('_', ' ', $item->status)) }}
++                                        </span>
++                                    </td>
++                                </tr>
++                            @endforeach
++                        </tbody>
++                        <tfoot>
++                            <tr>
++                                <th colspan="6" class="text-end">Grand Total</th>
++                                <th colspan="3">{{ number_format($medicationRequest->total_cost, 2) }} ETB</th>
++                            </tr>
++                        </tfoot>
++                    </table>
++                </div>
++
++                @if($medicationRequest->doctor_note)
++                    <div class="mt-3">
++                        <strong>Doctor Note:</strong>
++                        <p>{{ $medicationRequest->doctor_note }}</p>
++                    </div>
++                @endif
++
++                @if($medicationRequest->pharmacist_note)
++                    <div class="mt-3">
++                        <strong>Pharmacist Note:</strong>
++                        <p>{{ $medicationRequest->pharmacist_note }}</p>
++                    </div>
++                @endif
++
++                <div class="mt-3">
++                    <a href="{{ url()->previous() }}" class="btn btn-outline-secondary">Back</a>
++                </div>
++
++            </div>
++
++        </div>
++
++    </div>
++
++</x-layout>
+diff --git a/resources/views/doctor/patients/history.blade.php b/resources/views/doctor/patients/history.blade.php
+index c6539d7..250deb4 100644
+--- a/resources/views/doctor/patients/history.blade.php
++++ b/resources/views/doctor/patients/history.blade.php
+@@ -883,6 +883,22 @@ class="btn btn-light btn-sm">
+                                 </span>
+                             @endif
+ 
++                            @if ($encounter->medicationRequests->count() == 0)
++                                <a href="{{ route('doctor.medication.create', $encounter->id) }}"
++                                    class="btn btn-light btn-sm">
++
++                                    💊 Prescribe Medication
++
++                                </a>
++                            @else
++                                <span class="badge badge-success">
++
++                                    {{ $encounter->medicationRequests->count() }}
++                                    Prescription(s)
++
++                                </span>
++                            @endif
++
+ 
+                         </div>
+ 
+diff --git a/resources/views/pharmacy/medication/index.blade.php b/resources/views/pharmacy/medication/index.blade.php
+new file mode 100644
+index 0000000..ced2ed4
+--- /dev/null
++++ b/resources/views/pharmacy/medication/index.blade.php
+@@ -0,0 +1,117 @@
++<x-layout>
++
++    <div class="container-fluid py-4">
++
++        <div class="card border-0 shadow rounded-4">
++
++            <div class="card-header bg-white border-0 py-3">
++                <div class="d-flex justify-content-between align-items-center">
++                    <div>
++                        <h4 class="fw-bold mb-1">💊 Pharmacy - Medication Orders</h4>
++                        <small class="text-muted">Paid orders ready for dispensing</small>
++                    </div>
++                    <span class="badge bg-primary px-3 py-2">{{ $orders->total() }} Orders</span>
++                </div>
++            </div>
++
++            <div class="card-body border-bottom">
++                <form method="GET" action="{{ route('pharmacy.medication.index') }}">
++                    <div class="row">
++                        <div class="col-md-4">
++                            <input type="text" name="search" class="form-control"
++                                   placeholder="Search patient..." value="{{ request('search') }}">
++                        </div>
++                        <div class="col-md-3">
++                            <select name="status" class="form-control">
++                                <option value="">All Status</option>
++                                <option value="paid" {{ request('status') == 'paid' ? 'selected' : '' }}>Paid (pending dispense)</option>
++                                <option value="dispensed" {{ request('status') == 'dispensed' ? 'selected' : '' }}>Dispensed</option>
++                            </select>
++                        </div>
++                        <div class="col-md-2">
++                            <button class="btn btn-primary w-100">Search</button>
++                        </div>
++                        <div class="col-md-2">
++                            <a href="{{ route('pharmacy.medication.index') }}" class="btn btn-secondary w-100">Reset</a>
++                        </div>
++                    </div>
++                </form>
++            </div>
++
++            <div class="card-body">
++
++                @if(session('success'))
++                    <div class="alert alert-success">{{ session('success') }}</div>
++                @endif
++
++                @if(session('error'))
++                    <div class="alert alert-danger">{{ session('error') }}</div>
++                @endif
++
++                <div class="table-responsive">
++                    <table class="table table-hover align-middle table-bordered">
++                        <thead class="table-light">
++                            <tr>
++                                <th>#</th>
++                                <th>Patient</th>
++                                <th>Doctor</th>
++                                <th>Medicines</th>
++                                <th>Total Cost</th>
++                                <th>Status</th>
++                                <th class="text-center">Action</th>
++                            </tr>
++                        </thead>
++                        <tbody>
++                            @forelse($orders as $order)
++                                <tr>
++                                    <td>{{ ($orders->currentPage() - 1) * $orders->perPage() + $loop->iteration }}</td>
++                                    <td>
++                                        <div class="fw-semibold">
++                                            {{ $order->patient->first_name }} {{ $order->patient->last_name }}
++                                        </div>
++                                        <small class="text-muted">Card: {{ $order->patient->patient_code }}</small>
++                                    </td>
++                                    <td>Dr. {{ optional($order->doctor)->first_name ?? '-' }}</td>
++                                    <td>
++                                        <div class="d-flex flex-wrap gap-1">
++                                            @foreach($order->items as $item)
++                                                <span class="badge bg-light text-dark border">
++                                                    {{ optional($item->medicine)->medicine_name }} x{{ $item->quantity }}
++                                                </span>
++                                            @endforeach
++                                        </div>
++                                    </td>
++                                    <td><span class="fw-bold text-success">{{ number_format($order->total_cost, 2) }} ETB</span></td>
++                                    <td>
++                                        @if($order->status == 'paid')
++                                            <span class="badge bg-info text-dark">Paid - Ready</span>
++                                        @else
++                                            <span class="badge bg-success">Dispensed</span>
++                                        @endif
++                                    </td>
++                                    <td class="text-center">
++                                        <a href="{{ route('pharmacy.medication.show', $order->id) }}" class="btn btn-sm btn-info">
++                                            View
++                                        </a>
++                                    </td>
++                                </tr>
++                            @empty
++                                <tr>
++                                    <td colspan="7" class="text-center py-4 text-muted">No medication orders found</td>
++                                </tr>
++                            @endforelse
++                        </tbody>
++                    </table>
++                </div>
++
++            </div>
++
++            <div class="card-footer">
++                {{ $orders->links() }}
++            </div>
++
++        </div>
++
++    </div>
++
++</x-layout>
+diff --git a/resources/views/pharmacy/medication/show.blade.php b/resources/views/pharmacy/medication/show.blade.php
+new file mode 100644
+index 0000000..7c9e16d
+--- /dev/null
++++ b/resources/views/pharmacy/medication/show.blade.php
+@@ -0,0 +1,110 @@
++<x-layout>
++
++    <div class="container py-4">
++
++        <div class="card shadow border-0 rounded-4">
++
++            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
++                <h4 class="mb-0">Dispense Medication - MED-{{ $medicationRequest->id }}</h4>
++                <span class="badge
++                    @if($medicationRequest->status == 'dispensed') bg-success
++                    @else bg-info text-dark @endif fs-6">
++                    {{ ucfirst($medicationRequest->status) }}
++                </span>
++            </div>
++
++            <div class="card-body">
++
++                @if(session('success'))
++                    <div class="alert alert-success">{{ session('success') }}</div>
++                @endif
++
++                @if(session('error'))
++                    <div class="alert alert-danger">{{ session('error') }}</div>
++                @endif
++
++                <div class="row mb-4">
++                    <div class="col-md-4">
++                        <small class="text-muted">Patient</small>
++                        <div class="fw-bold">
++                            {{ optional($medicationRequest->patient)->first_name }}
++                            {{ optional($medicationRequest->patient)->last_name }}
++                            ({{ optional($medicationRequest->patient)->patient_code }})
++                        </div>
++                    </div>
++                    <div class="col-md-4">
++                        <small class="text-muted">Prescribed By</small>
++                        <div class="fw-bold">Dr. {{ optional($medicationRequest->doctor)->first_name ?? '-' }}</div>
++                    </div>
++                    <div class="col-md-4">
++                        <small class="text-muted">Paid At</small>
++                        <div class="fw-bold">{{ optional($medicationRequest->paid_at)->format('d M Y H:i') ?? '-' }}</div>
++                    </div>
++                </div>
++
++                <form method="POST" action="{{ route('pharmacy.medication.dispense', $medicationRequest->id) }}">
++                    @csrf
++
++                    <div class="table-responsive">
++                        <table class="table table-bordered align-middle">
++                            <thead class="table-light">
++                                <tr>
++                                    <th>Medicine</th>
++                                    <th>Dosage</th>
++                                    <th>Frequency</th>
++                                    <th>Duration</th>
++                                    <th>Qty Needed</th>
++                                    <th>In Stock</th>
++                                    <th>Instructions</th>
++                                    <th>Status</th>
++                                </tr>
++                            </thead>
++                            <tbody>
++                                @foreach($medicationRequest->items as $item)
++                                    <tr @if(optional($item->medicine)->stock_quantity < $item->quantity) class="table-danger" @endif>
++                                        <td>{{ optional($item->medicine)->medicine_name }}</td>
++                                        <td>{{ $item->dosage ?? '-' }}</td>
++                                        <td>{{ $item->frequency ?? '-' }}</td>
++                                        <td>{{ $item->duration ?? '-' }}</td>
++                                        <td>{{ $item->quantity }}</td>
++                                        <td>{{ optional($item->medicine)->stock_quantity ?? 0 }}</td>
++                                        <td>{{ $item->instructions ?? '-' }}</td>
++                                        <td>
++                                            <span class="badge
++                                                @if($item->status == 'dispensed') bg-success
++                                                @elseif($item->status == 'out_of_stock') bg-danger
++                                                @else bg-warning text-dark @endif">
++                                                {{ ucfirst(str_replace('_', ' ', $item->status)) }}
++                                            </span>
++                                        </td>
++                                    </tr>
++                                @endforeach
++                            </tbody>
++                        </table>
++                    </div>
++
++                    <div class="mb-3">
++                        <label class="form-label fw-bold">Pharmacist Note</label>
++                        <textarea name="pharmacist_note" class="form-control" rows="2">{{ $medicationRequest->pharmacist_note }}</textarea>
++                    </div>
++
++                    <div class="d-flex justify-content-end gap-2">
++                        <a href="{{ route('pharmacy.medication.index') }}" class="btn btn-outline-secondary">Back</a>
++
++                        @if($medicationRequest->status == 'paid')
++                            <button type="submit" class="btn btn-success px-4"
++                                    onclick="return confirm('Confirm dispensing? This will deduct stock.')">
++                                ✅ Dispense Medication
++                            </button>
++                        @endif
++                    </div>
++
++                </form>
++
++            </div>
++
++        </div>
++
++    </div>
++
++</x-layout>
+diff --git a/resources/views/settings/medicine-categories/create.blade.php b/resources/views/settings/medicine-categories/create.blade.php
+new file mode 100644
+index 0000000..4060c43
+--- /dev/null
++++ b/resources/views/settings/medicine-categories/create.blade.php
+@@ -0,0 +1,45 @@
++<x-layout>
++
++    <div class="container py-4">
++
++        <div class="card shadow">
++
++            <div class="card-header">
++                <h4>Add Medicine Category</h4>
++            </div>
++
++            <div class="card-body">
++
++                @if($errors->any())
++                    <div class="alert alert-danger">
++                        <ul class="mb-0">
++                            @foreach($errors->all() as $error)
++                                <li>{{ $error }}</li>
++                            @endforeach
++                        </ul>
++                    </div>
++                @endif
++
++                <form method="POST" action="{{ route('medicine-categories.store') }}">
++                    @csrf
++
++                    <div class="mb-3">
++                        <label class="form-label">Category Name</label>
++                        <input type="text" name="name" class="form-control"
++                               value="{{ old('name') }}" required>
++                    </div>
++
++                    <div class="d-flex justify-content-end gap-2">
++                        <a href="{{ route('medicine-categories.index') }}" class="btn btn-outline-secondary">Cancel</a>
++                        <button type="submit" class="btn btn-primary">Save</button>
++                    </div>
++
++                </form>
++
++            </div>
++
++        </div>
++
++    </div>
++
++</x-layout>
+diff --git a/resources/views/settings/medicine-categories/edit.blade.php b/resources/views/settings/medicine-categories/edit.blade.php
+new file mode 100644
+index 0000000..08f487d
+--- /dev/null
++++ b/resources/views/settings/medicine-categories/edit.blade.php
+@@ -0,0 +1,46 @@
++<x-layout>
++
++    <div class="container py-4">
++
++        <div class="card shadow">
++
++            <div class="card-header">
++                <h4>Edit Medicine Category</h4>
++            </div>
++
++            <div class="card-body">
++
++                @if($errors->any())
++                    <div class="alert alert-danger">
++                        <ul class="mb-0">
++                            @foreach($errors->all() as $error)
++                                <li>{{ $error }}</li>
++                            @endforeach
++                        </ul>
++                    </div>
++                @endif
++
++                <form method="POST" action="{{ route('medicine-categories.update', $category->id) }}">
++                    @csrf
++                    @method('PUT')
++
++                    <div class="mb-3">
++                        <label class="form-label">Category Name</label>
++                        <input type="text" name="name" class="form-control"
++                               value="{{ old('name', $category->name) }}" required>
++                    </div>
++
++                    <div class="d-flex justify-content-end gap-2">
++                        <a href="{{ route('medicine-categories.index') }}" class="btn btn-outline-secondary">Cancel</a>
++                        <button type="submit" class="btn btn-primary">Update</button>
++                    </div>
++
++                </form>
++
++            </div>
++
++        </div>
++
++    </div>
++
++</x-layout>
+diff --git a/resources/views/settings/medicine-categories/index.blade.php b/resources/views/settings/medicine-categories/index.blade.php
+new file mode 100644
+index 0000000..2643fff
+--- /dev/null
++++ b/resources/views/settings/medicine-categories/index.blade.php
+@@ -0,0 +1,84 @@
++<x-layout>
++
++    <div class="container py-4">
++
++        <div class="card shadow">
++
++            <div class="card-header d-flex justify-content-between align-items-center">
++
++                <h4>Medicine Categories</h4>
++
++                <a href="{{ route('medicine-categories.create') }}" class="btn btn-primary">
++                    Add Category
++                </a>
++
++            </div>
++
++            <div class="card-body">
++
++                <form method="GET" class="mb-3">
++                    <div class="row">
++                        <div class="col-md-4">
++                            <input type="text" name="search" class="form-control"
++                                   placeholder="Search..." value="{{ request('search') }}">
++                        </div>
++                        <div class="col-md-2">
++                            <button class="btn btn-primary">Search</button>
++                        </div>
++                    </div>
++                </form>
++
++                @if(session('success'))
++                    <div class="alert alert-success">{{ session('success') }}</div>
++                @endif
++
++                @if(session('error'))
++                    <div class="alert alert-danger">{{ session('error') }}</div>
++                @endif
++
++                <table class="table table-bordered">
++                    <thead>
++                        <tr>
++                            <th>#</th>
++                            <th>Name</th>
++                            <th>Medicines</th>
++                            <th>Action</th>
++                        </tr>
++                    </thead>
++                    <tbody>
++                        @forelse($categories as $category)
++                            <tr>
++                                <td>{{ $loop->iteration }}</td>
++                                <td>{{ $category->name }}</td>
++                                <td>{{ $category->medicines_count }}</td>
++                                <td>
++                                    <a href="{{ route('medicine-categories.edit', $category->id) }}"
++                                       class="btn btn-sm btn-warning">Edit</a>
++
++                                    <form method="POST"
++                                          action="{{ route('medicine-categories.destroy', $category->id) }}"
++                                          class="d-inline">
++                                        @csrf
++                                        @method('DELETE')
++                                        <button onclick="return confirm('Delete this category?')"
++                                                class="btn btn-sm btn-danger">Delete</button>
++                                    </form>
++                                </td>
++                            </tr>
++                        @empty
++                            <tr>
++                                <td colspan="4" class="text-center text-muted py-4">No categories found</td>
++                            </tr>
++                        @endforelse
++                    </tbody>
++                </table>
++
++                {{ $categories->links() }}
++
++            </div>
++
++        </div>
++
++    </div>
++
++</x-layout>
+diff --git a/resources/views/settings/medicines/create.blade.php b/resources/views/settings/medicines/create.blade.php
+new file mode 100644
+index 0000000..bd617cc
+--- /dev/null
++++ b/resources/views/settings/medicines/create.blade.php
+@@ -0,0 +1,107 @@
++<x-layout>
++
++    <div class="container py-4">
++
++        <div class="card border-0 shadow-sm rounded-4">
++
++            <div class="card-header bg-white">
++                <h4 class="fw-bold mb-0">💊 Add Medicine</h4>
++            </div>
++
++            <div class="card-body">
++
++                @if($errors->any())
++                    <div class="alert alert-danger">
++                        <ul class="mb-0">
++                            @foreach($errors->all() as $error)
++                                <li>{{ $error }}</li>
++                            @endforeach
++                        </ul>
++                    </div>
++                @endif
++
++                <form method="POST" action="{{ route('medicines.store') }}">
++                    @csrf
++
++                    <div class="row g-3">
++
++                        <div class="col-md-6">
++                            <label class="form-label">Medicine Name *</label>
++                            <input type="text" name="medicine_name" class="form-control"
++                                   value="{{ old('medicine_name') }}" required>
++                        </div>
++
++                        <div class="col-md-6">
++                            <label class="form-label">Generic Name</label>
++                            <input type="text" name="generic_name" class="form-control"
++                                   value="{{ old('generic_name') }}">
++                        </div>
++
++                        <div class="col-md-6">
++                            <label class="form-label">Category</label>
++                            <select name="category_id" class="form-control">
++                                <option value="">-- None --</option>
++                                @foreach($categories as $category)
++                                    <option value="{{ $category->id }}"
++                                        {{ old('category_id') == $category->id ? 'selected' : '' }}>
++                                        {{ $category->name }}
++                                    </option>
++                                @endforeach
++                            </select>
++                        </div>
++
++                        <div class="col-md-3">
++                            <label class="form-label">Barcode</label>
++                            <input type="text" name="barcode" class="form-control" value="{{ old('barcode') }}">
++                        </div>
++
++                        <div class="col-md-3">
++                            <label class="form-label">Batch Number</label>
++                            <input type="text" name="batch_number" class="form-control" value="{{ old('batch_number') }}">
++                        </div>
++
++                        <div class="col-md-3">
++                            <label class="form-label">Buying Price</label>
++                            <input type="number" step="0.01" min="0" name="buying_price" class="form-control"
++                                   value="{{ old('buying_price', 0) }}">
++                        </div>
++
++                        <div class="col-md-3">
++                            <label class="form-label">Selling Price *</label>
++                            <input type="number" step="0.01" min="0" name="selling_price" class="form-control"
++                                   value="{{ old('selling_price') }}" required>
++                        </div>
++
++                        <div class="col-md-3">
++                            <label class="form-label">Opening Stock Quantity *</label>
++                            <input type="number" min="0" name="stock_quantity" class="form-control"
++                                   value="{{ old('stock_quantity', 0) }}" required>
++                        </div>
++
++                        <div class="col-md-3">
++                            <label class="form-label">Minimum Stock (low-stock alert)</label>
++                            <input type="number" min="0" name="minimum_stock" class="form-control"
++                                   value="{{ old('minimum_stock', 0) }}">
++                        </div>
++
++                        <div class="col-md-3">
++                            <label class="form-label">Expiry Date</label>
++                            <input type="date" name="expiry_date" class="form-control" value="{{ old('expiry_date') }}">
++                        </div>
++
++                    </div>
++
++                    <div class="d-flex justify-content-end gap-2 mt-4">
++                        <a href="{{ route('medicines.index') }}" class="btn btn-outline-secondary">Cancel</a>
++                        <button type="submit" class="btn btn-primary">Save Medicine</button>
++                    </div>
++
++                </form>
++
++            </div>
++
++        </div>
++
++    </div>
++
++</x-layout>
+diff --git a/resources/views/settings/medicines/edit.blade.php b/resources/views/settings/medicines/edit.blade.php
+new file mode 100644
+index 0000000..590bb5f
+--- /dev/null
++++ b/resources/views/settings/medicines/edit.blade.php
+@@ -0,0 +1,162 @@
++<x-layout>
++
++    <div class="container py-4">
++
++        <div class="card border-0 shadow-sm rounded-4 mb-4">
++
++            <div class="card-header bg-white">
++                <h4 class="fw-bold mb-0">💊 Edit Medicine</h4>
++            </div>
++
++            <div class="card-body">
++
++                @if($errors->any())
++                    <div class="alert alert-danger">
++                        <ul class="mb-0">
++                            @foreach($errors->all() as $error)
++                                <li>{{ $error }}</li>
++                            @endforeach
++                        </ul>
++                    </div>
++                @endif
++
++                <form method="POST" action="{{ route('medicines.update', $medicine->id) }}">
++                    @csrf
++                    @method('PUT')
++
++                    <div class="row g-3">
++
++                        <div class="col-md-6">
++                            <label class="form-label">Medicine Name *</label>
++                            <input type="text" name="medicine_name" class="form-control"
++                                   value="{{ old('medicine_name', $medicine->medicine_name) }}" required>
++                        </div>
++
++                        <div class="col-md-6">
++                            <label class="form-label">Generic Name</label>
++                            <input type="text" name="generic_name" class="form-control"
++                                   value="{{ old('generic_name', $medicine->generic_name) }}">
++                        </div>
++
++                        <div class="col-md-6">
++                            <label class="form-label">Category</label>
++                            <select name="category_id" class="form-control">
++                                <option value="">-- None --</option>
++                                @foreach($categories as $category)
++                                    <option value="{{ $category->id }}"
++                                        {{ old('category_id', $medicine->category_id) == $category->id ? 'selected' : '' }}>
++                                        {{ $category->name }}
++                                    </option>
++                                @endforeach
++                            </select>
++                        </div>
++
++                        <div class="col-md-3">
++                            <label class="form-label">Barcode</label>
++                            <input type="text" name="barcode" class="form-control"
++                                   value="{{ old('barcode', $medicine->barcode) }}">
++                        </div>
++
++                        <div class="col-md-3">
++                            <label class="form-label">Batch Number</label>
++                            <input type="text" name="batch_number" class="form-control"
++                                   value="{{ old('batch_number', $medicine->batch_number) }}">
++                        </div>
++
++                        <div class="col-md-3">
++                            <label class="form-label">Buying Price</label>
++                            <input type="number" step="0.01" min="0" name="buying_price" class="form-control"
++                                   value="{{ old('buying_price', $medicine->buying_price) }}">
++                        </div>
++
++                        <div class="col-md-3">
++                            <label class="form-label">Selling Price *</label>
++                            <input type="number" step="0.01" min="0" name="selling_price" class="form-control"
++                                   value="{{ old('selling_price', $medicine->selling_price) }}" required>
++                        </div>
++
++                        <div class="col-md-3">
++                            <label class="form-label">Current Stock</label>
++                            <input type="number" class="form-control" value="{{ $medicine->stock_quantity }}" disabled>
++                            <small class="text-muted">Use "Adjust Stock" below to change quantity</small>
++                        </div>
++
++                        <div class="col-md-3">
++                            <label class="form-label">Minimum Stock (low-stock alert)</label>
++                            <input type="number" min="0" name="minimum_stock" class="form-control"
++                                   value="{{ old('minimum_stock', $medicine->minimum_stock) }}">
++                        </div>
++
++                        <div class="col-md-3">
++                            <label class="form-label">Expiry Date</label>
++                            <input type="date" name="expiry_date" class="form-control"
++                                   value="{{ old('expiry_date', optional($medicine->expiry_date)->format('Y-m-d')) }}">
++                        </div>
++
++                    </div>
++
++                    <div class="d-flex justify-content-end gap-2 mt-4">
++                        <a href="{{ route('medicines.index') }}" class="btn btn-outline-secondary">Cancel</a>
++                        <button type="submit" class="btn btn-primary">Update Medicine</button>
++                    </div>
++
++                </form>
++
++            </div>
++
++        </div>
++
++        {{-- STOCK ADJUSTMENT --}}
++        <div class="card border-0 shadow-sm rounded-4">
++
++            <div class="card-header bg-white">
++                <h5 class="fw-bold mb-0">📦 Adjust Stock</h5>
++            </div>
++
++            <div class="card-body">
++
++                <form method="POST" action="{{ route('medicines.adjustStock', $medicine->id) }}">
++                    @csrf
++
++                    <div class="row g-3 align-items-end">
++
++                        <div class="col-md-3">
++                            <label class="form-label">Movement Type</label>
++                            <select name="movement_type" class="form-control" required>
++                                <option value="IN">Restock (IN)</option>
++                                <option value="OUT">Remove (OUT)</option>
++                                <option value="EXPIRED">Expired</option>
++                                <option value="ADJUSTMENT">Correction</option>
++                            </select>
++                        </div>
++
++                        <div class="col-md-2">
++                            <label class="form-label">Quantity</label>
++                            <input type="number" min="1" name="quantity" class="form-control" required>
++                        </div>
++
++                        <div class="col-md-3">
++                            <label class="form-label">Reference #</label>
++                            <input type="text" name="reference_number" class="form-control">
++                        </div>
++
++                        <div class="col-md-3">
++                            <label class="form-label">Notes</label>
++                            <input type="text" name="notes" class="form-control">
++                        </div>
++
++                        <div class="col-md-1">
++                            <button class="btn btn-primary w-100">Save</button>
++                        </div>
++
++                    </div>
++
++                </form>
++
++            </div>
++
++        </div>
++
++    </div>
++
++</x-layout>
+diff --git a/resources/views/settings/medicines/index.blade.php b/resources/views/settings/medicines/index.blade.php
+new file mode 100644
+index 0000000..0a0080b
+--- /dev/null
++++ b/resources/views/settings/medicines/index.blade.php
+@@ -0,0 +1,135 @@
++<x-layout>
++
++    <div class="container-fluid py-4">
++
++        <div class="card border-0 shadow-sm rounded-4">
++
++            <div class="card-header bg-white border-0 py-3">
++                <div class="d-flex justify-content-between align-items-center">
++                    <div>
++                        <h4 class="fw-bold mb-1">💊 Medicine Inventory</h4>
++                        <small class="text-muted">Manage medicines, stock levels and pricing</small>
++                    </div>
++                    <a href="{{ route('medicines.create') }}" class="btn btn-primary">
++                        + Add Medicine
++                    </a>
++                </div>
++            </div>
++
++            <div class="card-body border-bottom">
++                <form method="GET" action="{{ route('medicines.index') }}">
++                    <div class="row g-2">
++                        <div class="col-md-4">
++                            <input type="text" name="search" class="form-control"
++                                   placeholder="Search name, generic name, barcode..."
++                                   value="{{ request('search') }}">
++                        </div>
++                        <div class="col-md-3">
++                            <select name="category_id" class="form-control">
++                                <option value="">All Categories</option>
++                                @foreach($categories as $category)
++                                    <option value="{{ $category->id }}"
++                                        {{ request('category_id') == $category->id ? 'selected' : '' }}>
++                                        {{ $category->name }}
++                                    </option>
++                                @endforeach
++                            </select>
++                        </div>
++                        <div class="col-md-2">
++                            <div class="form-check mt-2">
++                                <input type="checkbox" name="low_stock" value="1" class="form-check-input"
++                                       id="lowStock" {{ request('low_stock') ? 'checked' : '' }}>
++                                <label class="form-check-label" for="lowStock">Low stock only</label>
++                            </div>
++                        </div>
++                        <div class="col-md-2">
++                            <button class="btn btn-primary w-100">Filter</button>
++                        </div>
++                        <div class="col-md-1">
++                            <a href="{{ route('medicines.index') }}" class="btn btn-secondary w-100">Reset</a>
++                        </div>
++                    </div>
++                </form>
++            </div>
++
++            <div class="card-body p-0">
++
++                @if(session('success'))
++                    <div class="alert alert-success m-3">{{ session('success') }}</div>
++                @endif
++
++                @if(session('error'))
++                    <div class="alert alert-danger m-3">{{ session('error') }}</div>
++                @endif
++
++                <div class="table-responsive">
++                    <table class="table table-hover align-middle table-bordered mb-0">
++                        <thead class="table-light">
++                            <tr>
++                                <th>Name</th>
++                                <th>Category</th>
++                                <th>Generic</th>
++                                <th>Buying Price</th>
++                                <th>Selling Price</th>
++                                <th>Stock</th>
++                                <th>Expiry</th>
++                                <th class="text-center">Action</th>
++                            </tr>
++                        </thead>
++                        <tbody>
++                            @forelse($medicines as $medicine)
++                                <tr>
++                                    <td class="fw-semibold">{{ $medicine->medicine_name }}</td>
++                                    <td>{{ optional($medicine->category)->name ?? '-' }}</td>
++                                    <td>{{ $medicine->generic_name ?? '-' }}</td>
++                                    <td>{{ number_format($medicine->buying_price, 2) }}</td>
++                                    <td>{{ number_format($medicine->selling_price, 2) }} ETB</td>
++                                    <td>
++                                        {{ $medicine->stock_quantity }}
++                                        @if($medicine->isLowStock())
++                                            <span class="badge bg-warning text-dark">Low</span>
++                                        @endif
++                                    </td>
++                                    <td>
++                                        @if($medicine->expiry_date)
++                                            {{ $medicine->expiry_date->format('d M Y') }}
++                                            @if($medicine->isExpired())
++                                                <span class="badge bg-danger">Expired</span>
++                                            @endif
++                                        @else
++                                            -
++                                        @endif
++                                    </td>
++                                    <td class="text-center">
++                                        <a href="{{ route('medicines.edit', $medicine->id) }}"
++                                           class="btn btn-sm btn-warning">Edit</a>
++
++                                        <form method="POST" action="{{ route('medicines.destroy', $medicine->id) }}"
++                                              class="d-inline">
++                                            @csrf
++                                            @method('DELETE')
++                                            <button onclick="return confirm('Delete this medicine?')"
++                                                    class="btn btn-sm btn-danger">Delete</button>
++                                        </form>
++                                    </td>
++                                </tr>
++                            @empty
++                                <tr>
++                                    <td colspan="8" class="text-center py-4 text-muted">No medicines found</td>
++                                </tr>
++                            @endforelse
++                        </tbody>
++                    </table>
++                </div>
++
++            </div>
++
++            <div class="card-footer">
++                {{ $medicines->links() }}
++            </div>
++
++        </div>
++
++    </div>
++
++</x-layout>
+diff --git a/routes/web.php b/routes/web.php
+index b42f9e5..fe23c79 100644
+--- a/routes/web.php
++++ b/routes/web.php
+@@ -2,18 +2,22 @@
+ 
+ use App\Http\Controllers\AuthController;
+ use App\Http\Controllers\Cashier\LabCashierController;
++use App\Http\Controllers\Cashier\MedicationCashierController;
+ use App\Http\Controllers\DashboardController;
+ use App\Http\Controllers\Doctor\DiagnosisController;
+ use App\Http\Controllers\Doctor\DoctorHistoryController;
+ use App\Http\Controllers\Doctor\DoctorLabController;
+ use App\Http\Controllers\Doctor\EncounterController;
+ use App\Http\Controllers\Doctor\LabRequestController;
++use App\Http\Controllers\Doctor\MedicationRequestController;
+ use App\Http\Controllers\Doctor\OrderSheetController;
+ use App\Http\Controllers\DoctorController;
+ use App\Http\Controllers\InvoiceController;
+ use App\Http\Controllers\LabCategoryController;
+ use App\Http\Controllers\Laboratorist\LabController;
+ use App\Http\Controllers\LabTestController;
++use App\Http\Controllers\MedicineCategoryController;
++use App\Http\Controllers\MedicineController;
+ use App\Http\Controllers\NotificationController;
+ use App\Http\Controllers\Nurse\NurseOrderController;
+ use App\Http\Controllers\NurseController;
+@@ -21,6 +25,7 @@
+ use App\Http\Controllers\PatientLabController;
+ use App\Http\Controllers\PatientRecordController;
+ use App\Http\Controllers\PatientVisitController;
++use App\Http\Controllers\Pharmacy\PharmacyController;
+ use App\Http\Controllers\ReportController;
+ use App\Http\Controllers\ServiceController;
+ use App\Http\Controllers\SettingsController;
+@@ -115,6 +120,81 @@
+             )->name('lab-tests.destroy');
+         });
+ 
++    Route::prefix('admin/medicines')
++        ->middleware(['auth'])
++        ->group(function () {
++
++            Route::get(
++                '/',
++                [MedicineController::class, 'index']
++            )->name('medicines.index');
++
++            Route::get(
++                '/create',
++                [MedicineController::class, 'create']
++            )->name('medicines.create');
++
++            Route::post(
++                '/store',
++                [MedicineController::class, 'store']
++            )->name('medicines.store');
++
++            Route::get(
++                '/edit/{id}',
++                [MedicineController::class, 'edit']
++            )->name('medicines.edit');
++
++            Route::put(
++                '/update/{id}',
++                [MedicineController::class, 'update']
++            )->name('medicines.update');
++
++            Route::delete(
++                '/delete/{id}',
++                [MedicineController::class, 'destroy']
++            )->name('medicines.destroy');
++
++            Route::post(
++                '/{id}/adjust-stock',
++                [MedicineController::class, 'adjustStock']
++            )->name('medicines.adjustStock');
++        });
++
++    Route::prefix('admin/medicine-categories')
++        ->middleware(['auth'])
++        ->group(function () {
++
++            Route::get(
++                '/',
++                [MedicineCategoryController::class, 'index']
++            )->name('medicine-categories.index');
++
++            Route::get(
++                '/create',
++                [MedicineCategoryController::class, 'create']
++            )->name('medicine-categories.create');
++
++            Route::post(
++                '/store',
++                [MedicineCategoryController::class, 'store']
++            )->name('medicine-categories.store');
++
++            Route::get(
++                '/edit/{id}',
++                [MedicineCategoryController::class, 'edit']
++            )->name('medicine-categories.edit');
++
++            Route::put(
++                '/update/{id}',
++                [MedicineCategoryController::class, 'update']
++            )->name('medicine-categories.update');
++
++            Route::delete(
++                '/delete/{id}',
++                [MedicineCategoryController::class, 'destroy']
++            )->name('medicine-categories.destroy');
++        });
++
+     Route::prefix('admin/services')
+         ->middleware(['auth'])
+         ->group(function () {
+@@ -806,3 +886,95 @@
+             ])->name('lab.show');
+ 
+     });
++
++/*
++|--------------------------------------------------------------------------
++| MEDICATION MODULE (Doctor prescribes -> Cashier collects payment ->
++| Pharmacy dispenses). Mirrors the laboratory workflow above.
++|--------------------------------------------------------------------------
++*/
++
++Route::middleware(['auth'])->group(function () {
++
++    // DOCTOR: prescribe medication
++    Route::prefix('doctor')
++        ->name('doctor.')
++        ->group(function () {
++
++            Route::get(
++                '/medication',
++                [MedicationRequestController::class, 'index']
++            )->name('medication.index');
++
++            Route::get(
++                '/medication/create/{encounter}',
++                [MedicationRequestController::class, 'create']
++            )->name('medication.create');
++
++            Route::post(
++                '/medication/store/{encounter}',
++                [MedicationRequestController::class, 'store']
++            )->name('medication.store');
++
++            Route::get(
++                '/medication/{medicationRequest}',
++                [MedicationRequestController::class, 'show']
++            )->name('medication.show');
++
++            Route::get(
++                '/medication/{medicationRequest}/edit',
++                [MedicationRequestController::class, 'edit']
++            )->name('medication.edit');
++
++            Route::put(
++                '/medication/{medicationRequest}',
++                [MedicationRequestController::class, 'update']
++            )->name('medication.update');
++
++        });
++
++    // CASHIER: collect medication payment
++    Route::prefix('cashier')
++        ->name('cashier.')
++        ->group(function () {
++
++            Route::get(
++                '/medication',
++                [MedicationCashierController::class, 'index']
++            )->name('medication.index');
++
++            Route::post(
++                '/medication/{medicationRequest}/pay',
++                [MedicationCashierController::class, 'pay']
++            )->name('medication.pay');
++
++            Route::get(
++                '/medication/{medicationRequest}/receipt',
++                [MedicationCashierController::class, 'receipt']
++            )->name('medication.receipt');
++
++        });
++
++    // PHARMACY: dispense medication
++    Route::prefix('pharmacy')
++        ->name('pharmacy.')
++        ->group(function () {
++
++            Route::get(
++                '/medication',
++                [PharmacyController::class, 'index']
++            )->name('medication.index');
++
++            Route::get(
++                '/medication/{medicationRequest}',
++                [PharmacyController::class, 'show']
++            )->name('medication.show');
++
++            Route::post(
++                '/medication/{medicationRequest}/dispense',
++                [PharmacyController::class, 'dispense']
++            )->name('medication.dispense');
++
++        });
++
++});

@@ -883,6 +883,22 @@
                                 </span>
                             @endif
 
+                            @if ($encounter->medicationRequests->count() == 0)
+                                <a href="{{ route('doctor.medication.create', $encounter->id) }}"
+                                    class="btn btn-light btn-sm">
+
+                                    💊 Prescribe Medication
+
+                                </a>
+                            @else
+                                <span class="badge badge-success">
+
+                                    {{ $encounter->medicationRequests->count() }}
+                                    Prescription(s)
+
+                                </span>
+                            @endif
+
 
                         </div>
 

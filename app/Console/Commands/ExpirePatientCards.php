@@ -13,6 +13,8 @@ class ExpirePatientCards extends Command
     /**
      * Execute the console command.
      */
+        protected $signature = 'patients:expire-cards';
+
     public function handle()
     {
         //

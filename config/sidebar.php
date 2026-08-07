@@ -35,6 +35,16 @@ return [
                 'icon' => 'fa fa-money',
                 'route' => 'lab-tests.index',
             ],
+            [
+                'label' => 'Medicine Categories',
+                'icon' => 'fa fa-tags',
+                'route' => 'medicine-categories.index',
+            ],
+            [
+                'label' => 'Medicines',
+                'icon' => 'fa fa-medkit',
+                'route' => 'medicines.index',
+            ],
         ],
     ],
 

@@ -27,9 +27,9 @@ return new class extends Migration
             $table->decimal('amount',10,2)
                 ->default(0);
 
-            $table->timestamp('activated_at');
+            $table->timestamp('activated_at')->nullable();
 
-            $table->timestamp('expires_at');
+            $table->timestamp('expires_at')->nullable();
 
             $table->timestamps();
         });

@@ -55,6 +55,13 @@ class Encounter extends Model
             'encounter_id'
         );
     }
+    public function medicationRequests()
+    {
+        return $this->hasMany(
+            MedicationRequest::class,
+            'encounter_id'
+        );
+    }
     public function history()
     {
         return $this->hasOne(

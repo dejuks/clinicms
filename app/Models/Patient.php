@@ -118,5 +118,13 @@ class Patient extends Model
         );
     }
 
+    public function medicationRequests()
+    {
+        return $this->hasMany(
+            MedicationRequest::class,
+            'patient_id'
+        );
+    }
+
 
 }

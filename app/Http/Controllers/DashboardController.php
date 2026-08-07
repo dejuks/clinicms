@@ -398,7 +398,36 @@ class DashboardController extends Controller
     */
     public function pharmacyDashboard()
     {
-        return view('dashboard.pharmacy.dashboard');
+        $totalMedicines = \App\Models\Medicine::count();
+
+        $totalPrescriptions = \App\Models\MedicationRequest::count();
+
+        $pendingDispensing = \App\Models\MedicationRequest::where('status', 'paid')->count();
+
+        $lowStockCount = \App\Models\Medicine::whereColumn(
+            'stock_quantity',
+            '<=',
+            'minimum_stock'
+        )->count();
+
+        $recentOrders = \App\Models\MedicationRequest::with([
+            'patient',
+            'doctor',
+        ])
+            ->latest()
+            ->take(5)
+            ->get();
+
+        return view(
+            'dashboard.pharmacy.dashboard',
+            compact(
+                'totalMedicines',
+                'totalPrescriptions',
+                'pendingDispensing',
+                'lowStockCount',
+                'recentOrders'
+            )
+        );
     }
 
 

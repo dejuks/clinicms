@@ -2,18 +2,22 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\Cashier\LabCashierController;
+use App\Http\Controllers\Cashier\MedicationCashierController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Doctor\DiagnosisController;
 use App\Http\Controllers\Doctor\DoctorHistoryController;
 use App\Http\Controllers\Doctor\DoctorLabController;
 use App\Http\Controllers\Doctor\EncounterController;
 use App\Http\Controllers\Doctor\LabRequestController;
+use App\Http\Controllers\Doctor\MedicationRequestController;
 use App\Http\Controllers\Doctor\OrderSheetController;
 use App\Http\Controllers\DoctorController;
 use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\LabCategoryController;
 use App\Http\Controllers\Laboratorist\LabController;
 use App\Http\Controllers\LabTestController;
+use App\Http\Controllers\MedicineCategoryController;
+use App\Http\Controllers\MedicineController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Nurse\NurseOrderController;
 use App\Http\Controllers\NurseController;
@@ -21,6 +25,7 @@ use App\Http\Controllers\PatientController;
 use App\Http\Controllers\PatientLabController;
 use App\Http\Controllers\PatientRecordController;
 use App\Http\Controllers\PatientVisitController;
+use App\Http\Controllers\Pharmacy\PharmacyController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\SettingsController;
@@ -113,6 +118,81 @@ Route::middleware(['auth'])->group(function () {
                 '/delete/{id}',
                 [LabTestController::class, 'destroy']
             )->name('lab-tests.destroy');
+        });
+
+    Route::prefix('admin/medicines')
+        ->middleware(['auth'])
+        ->group(function () {
+
+            Route::get(
+                '/',
+                [MedicineController::class, 'index']
+            )->name('medicines.index');
+
+            Route::get(
+                '/create',
+                [MedicineController::class, 'create']
+            )->name('medicines.create');
+
+            Route::post(
+                '/store',
+                [MedicineController::class, 'store']
+            )->name('medicines.store');
+
+            Route::get(
+                '/edit/{id}',
+                [MedicineController::class, 'edit']
+            )->name('medicines.edit');
+
+            Route::put(
+                '/update/{id}',
+                [MedicineController::class, 'update']
+            )->name('medicines.update');
+
+            Route::delete(
+                '/delete/{id}',
+                [MedicineController::class, 'destroy']
+            )->name('medicines.destroy');
+
+            Route::post(
+                '/{id}/adjust-stock',
+                [MedicineController::class, 'adjustStock']
+            )->name('medicines.adjustStock');
+        });
+
+    Route::prefix('admin/medicine-categories')
+        ->middleware(['auth'])
+        ->group(function () {
+
+            Route::get(
+                '/',
+                [MedicineCategoryController::class, 'index']
+            )->name('medicine-categories.index');
+
+            Route::get(
+                '/create',
+                [MedicineCategoryController::class, 'create']
+            )->name('medicine-categories.create');
+
+            Route::post(
+                '/store',
+                [MedicineCategoryController::class, 'store']
+            )->name('medicine-categories.store');
+
+            Route::get(
+                '/edit/{id}',
+                [MedicineCategoryController::class, 'edit']
+            )->name('medicine-categories.edit');
+
+            Route::put(
+                '/update/{id}',
+                [MedicineCategoryController::class, 'update']
+            )->name('medicine-categories.update');
+
+            Route::delete(
+                '/delete/{id}',
+                [MedicineCategoryController::class, 'destroy']
+            )->name('medicine-categories.destroy');
         });
 
     Route::prefix('admin/services')
@@ -806,3 +886,95 @@ Route::prefix('doctor')
             ])->name('lab.show');
 
     });
+
+/*
+|--------------------------------------------------------------------------
+| MEDICATION MODULE (Doctor prescribes -> Cashier collects payment ->
+| Pharmacy dispenses). Mirrors the laboratory workflow above.
+|--------------------------------------------------------------------------
+*/
+
+Route::middleware(['auth'])->group(function () {
+
+    // DOCTOR: prescribe medication
+    Route::prefix('doctor')
+        ->name('doctor.')
+        ->group(function () {
+
+            Route::get(
+                '/medication',
+                [MedicationRequestController::class, 'index']
+            )->name('medication.index');
+
+            Route::get(
+                '/medication/create/{encounter}',
+                [MedicationRequestController::class, 'create']
+            )->name('medication.create');
+
+            Route::post(
+                '/medication/store/{encounter}',
+                [MedicationRequestController::class, 'store']
+            )->name('medication.store');
+
+            Route::get(
+                '/medication/{medicationRequest}',
+                [MedicationRequestController::class, 'show']
+            )->name('medication.show');
+
+            Route::get(
+                '/medication/{medicationRequest}/edit',
+                [MedicationRequestController::class, 'edit']
+            )->name('medication.edit');
+
+            Route::put(
+                '/medication/{medicationRequest}',
+                [MedicationRequestController::class, 'update']
+            )->name('medication.update');
+
+        });
+
+    // CASHIER: collect medication payment
+    Route::prefix('cashier')
+        ->name('cashier.')
+        ->group(function () {
+
+            Route::get(
+                '/medication',
+                [MedicationCashierController::class, 'index']
+            )->name('medication.index');
+
+            Route::post(
+                '/medication/{medicationRequest}/pay',
+                [MedicationCashierController::class, 'pay']
+            )->name('medication.pay');
+
+            Route::get(
+                '/medication/{medicationRequest}/receipt',
+                [MedicationCashierController::class, 'receipt']
+            )->name('medication.receipt');
+
+        });
+
+    // PHARMACY: dispense medication
+    Route::prefix('pharmacy')
+        ->name('pharmacy.')
+        ->group(function () {
+
+            Route::get(
+                '/medication',
+                [PharmacyController::class, 'index']
+            )->name('medication.index');
+
+            Route::get(
+                '/medication/{medicationRequest}',
+                [PharmacyController::class, 'show']
+            )->name('medication.show');
+
+            Route::post(
+                '/medication/{medicationRequest}/dispense',
+                [PharmacyController::class, 'dispense']
+            )->name('medication.dispense');
+
+        });
+
+});
