@@ -38,7 +38,7 @@ class DoctorLabController extends Controller
             })
 
             ->latest()
-            ->paginate(4)
+            ->paginate(30)
             ->withQueryString();   // keeps search when changing page
 
         return view(

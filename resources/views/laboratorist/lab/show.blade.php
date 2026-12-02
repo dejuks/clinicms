@@ -34,6 +34,11 @@ $labRequest->id
 
                     <p class="text-muted small mb-0 mt-1">Enter and review test results below</p>
 
+                    <a href="{{ route('chat.index', array_filter(['new' => 1, 'patients' => [$labRequest->patient_id], 'lab_request' => $labRequest->id, 'users' => $labRequest->doctor_id ? [$labRequest->doctor_id] : null])) }}"
+                       class="btn btn-outline-primary btn-sm mt-2">
+                        <i class="fa fa-comments"></i> Discuss with doctor
+                    </a>
+
                 </div>
 
                 <div class="card-body p-4 pt-0">

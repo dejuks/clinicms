@@ -67,6 +67,11 @@ return [
                 'route' => 'doctor.lab.results',
             ],
             [
+                'label' => 'Messages',
+                'icon' => 'fa fa-comments',
+                'route' => 'chat.index',
+            ],
+            [
                 'label' => 'Order Sheets',
                 'icon' => 'fa fa-file-text-o',
                 'route' => 'doctor.orders.index',
@@ -91,6 +96,11 @@ return [
                 'label' => 'Patients',
                 'icon' => 'fa fa-bed',
                 'route' => 'nurse.patients',
+            ],
+            [
+                'label' => 'Messages',
+                'icon' => 'fa fa-comments',
+                'route' => 'chat.index',
             ],
             [
                 'label' => 'Ordersheet',
@@ -140,6 +150,11 @@ return [
                 'label' => 'Patients',
                 'icon' => 'fa fa-flask',
                 'route' => 'laboratorist.lab.index',
+            ],
+            [
+                'label' => 'Messages',
+                'icon' => 'fa fa-comments',
+                'route' => 'chat.index',
             ],
             [
                 'label' => 'Order Sheets',

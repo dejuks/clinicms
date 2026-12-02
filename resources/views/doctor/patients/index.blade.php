@@ -303,6 +303,12 @@
 
                                         </a>
 
+                                        <!-- Chat about this patient -->
+                                        <a href="{{ route('chat.index', ['new' => 1, 'patients' => [$patient->id]]) }}"
+                                           class="btn btn-sm btn-outline-primary" title="Chat with nurse / lab about this patient">
+                                            <i class="fa fa-comments"></i>
+                                        </a>
+
 
                                         <!-- Lab -->
 

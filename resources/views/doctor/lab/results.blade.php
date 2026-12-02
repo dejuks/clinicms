@@ -67,6 +67,11 @@
                                        class="btn btn-primary btn-sm">
                                         View Result
                                     </a>
+
+                                    <a href="{{ route('chat.index', array_filter(['new' => 1, 'patients' => [$request->patient_id], 'lab_request' => $request->id, 'users' => $request->laboratorist_id ? [$request->laboratorist_id] : null])) }}"
+                                       class="btn btn-outline-primary btn-sm" title="Discuss this result with the laboratory">
+                                        <i class="fa fa-comments"></i> Discuss
+                                    </a>
                                 </td>
 
                             </tr>

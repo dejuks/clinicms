@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ChatController;
 use App\Http\Controllers\Cashier\LabCashierController;
 use App\Http\Controllers\Cashier\MedicationCashierController;
 use App\Http\Controllers\DashboardController;
@@ -56,6 +57,22 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('/notifications/read/{id}', [NotificationController::class, 'markRead'])
         ->name('notifications.read');
+
+    // CHAT: doctor / nurse / laboratory (direct + group, linked to patients, file sharing)
+    Route::prefix('chat')->name('chat.')->group(function () {
+        Route::get('/', [ChatController::class, 'index'])->name('index');
+        Route::post('/', [ChatController::class, 'store'])->name('store');
+        Route::get('/unread-count', [ChatController::class, 'unreadCount'])->name('unread');
+        Route::get('/patients/search', [ChatController::class, 'searchPatients'])->name('patients.search');
+        Route::get('/files/{attachment}', [ChatController::class, 'attachment'])->name('attachment');
+        Route::get('/{conversation}', [ChatController::class, 'show'])->name('show');
+        Route::get('/{conversation}/poll', [ChatController::class, 'poll'])->name('poll');
+        Route::post('/{conversation}/messages', [ChatController::class, 'send'])->name('send');
+        Route::post('/{conversation}/participants', [ChatController::class, 'addParticipants'])->name('participants');
+        Route::post('/{conversation}/patients', [ChatController::class, 'addPatients'])->name('patients');
+        Route::post('/{conversation}/rename', [ChatController::class, 'rename'])->name('rename');
+        Route::post('/{conversation}/leave', [ChatController::class, 'leave'])->name('leave');
+    });
 
     // FREE ACTIVATION
     Route::get(

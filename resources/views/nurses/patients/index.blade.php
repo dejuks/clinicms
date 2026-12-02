@@ -282,6 +282,12 @@
 
                                         </a>
 
+                                        <!-- CHAT ABOUT THIS PATIENT -->
+                                        <a href="{{ route('chat.index', ['new' => 1, 'patients' => [$p->id]]) }}"
+                                           class="btn btn-sm btn-outline-primary" title="Chat with doctor / lab about this patient">
+                                            <i class="fa fa-comments"></i>
+                                        </a>
+
                                         <!-- ASSESSMENT -->
                                         <a href="{{ route('nurse.assessment.create',$p->id) }}"
                                            class="btn btn-sm btn-primary">

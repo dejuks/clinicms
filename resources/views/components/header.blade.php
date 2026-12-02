@@ -93,16 +93,27 @@
 
         {{-- MESSAGES --}}
         <li class="nav-item dropdown d-none d-sm-block">
-
-            <a href="javascript:void(0);" class="nav-link">
-
+            @php
+                $chatEnabled = in_array(getRoleName(), \App\Models\ChatConversation::ROLES, true);
+                $chatUnread = $chatEnabled ? \App\Models\ChatConversation::unreadCountFor(auth()->id()) : 0;
+            @endphp
+            <a href="{{ $chatEnabled ? route('chat.index') : 'javascript:void(0);' }}" class="nav-link" title="Messages">
                 <i class="fa fa-comment-o"></i>
-
-                <span class="badge badge-pill bg-danger float-right">
-                    0
+                <span class="badge badge-pill bg-danger float-right" id="chat-unread-badge">
+                    {{ $chatUnread }}
                 </span>
-
             </a>
+            @if($chatEnabled)
+                <script>
+                    setInterval(function () {
+                        if (document.hidden) return;
+                        fetch(@json(route('chat.unread')), { headers: { 'Accept': 'application/json' } })
+                            .then(function (r) { return r.json(); })
+                            .then(function (d) { var b = document.getElementById('chat-unread-badge'); if (b) b.textContent = d.count; })
+                            .catch(function () {});
+                    }, 30000);
+                </script>
+            @endif
 
         </li>
 
