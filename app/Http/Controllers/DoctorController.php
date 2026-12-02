@@ -76,57 +76,11 @@ class DoctorController extends Controller
 
             /*
             |--------------------------------------------------------------------------
-            | Join Activation Table
+            | FIFO: today's patients waiting for the doctor, in order of arrival
+            | (registration and reactivation share one queue)
             |--------------------------------------------------------------------------
             */
-            // only today's open visit, so a patient with several visits is listed once
-            ->leftJoin('patient_activations', function ($join) {
-                $join->on('patients.id', '=', 'patient_activations.patient_id')
-                    ->where('patient_activations.is_current', true);
-            })
-
-            ->select('patients.*')
-
-            ->orderByRaw("
-    CASE
-        WHEN patient_activations.activation_type = 'registration' THEN 0
-        WHEN patient_activations.status = 'waiting' THEN 1
-        WHEN patient_activations.status = 'nurse_done' THEN 2
-        ELSE 3
-    END
-")
-
-            /*
-            |--------------------------------------------------------------------------
-            | newest registered first
-            |--------------------------------------------------------------------------
-            */
-            ->orderByRaw("
-    CASE
-        WHEN patient_activations.activation_type = 'registration'
-        THEN patients.created_at
-    END DESC
-")
-
-            /*
-            |--------------------------------------------------------------------------
-            | activated queue after registration
-            |--------------------------------------------------------------------------
-            */
-            ->orderBy(
-                'patient_activations.queue_number',
-                'asc'
-            )
-
-            /*
-            |--------------------------------------------------------------------------
-            | Latest normal patients after queue sorting
-            |--------------------------------------------------------------------------
-            */
-            ->orderBy(
-                'patients.created_at',
-                'asc'
-            )
+            ->queueOrder(['waiting', 'nurse_done'])
 
             ->paginate(15)
 

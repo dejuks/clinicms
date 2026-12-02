@@ -45,52 +45,13 @@ class NurseController extends Controller
 
         })
 
-        ->leftJoin('patient_activations', function ($join) {
-
-            $join->on(
-                'patients.id',
-                '=',
-                'patient_activations.patient_id'
-            )
-            ->where(
-                'patient_activations.is_current',
-                true
-            );
-
-        })
-
-        ->select('patients.*')
-
         /*
         |--------------------------------------------------------------------------
-        | ORDER
-        |--------------------------------------------------------------------------
-        | 1. Patients without activation (new registrations)
-        | 2. Activated patients
-        */
-
-        ->orderByRaw("
-            CASE
-                WHEN patient_activations.id IS NULL THEN 0
-                ELSE 1
-            END
-        ")
-
-        /*
-        |--------------------------------------------------------------------------
-        | Newly registered patients
+        | FIFO: today's patients waiting for the nurse, in order of arrival
+        | (registration and reactivation share one queue)
         |--------------------------------------------------------------------------
         */
-
-        ->orderByDesc('patients.created_at')
-
-        /*
-        |--------------------------------------------------------------------------
-        | Activated patients by queue
-        |--------------------------------------------------------------------------
-        */
-
-        ->orderBy('patient_activations.queue_number', 'asc')
+        ->queueOrder(['waiting'])
 
         ->paginate(10)
         ->withQueryString();

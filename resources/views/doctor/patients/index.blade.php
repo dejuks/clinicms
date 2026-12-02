@@ -191,6 +191,13 @@
 
                                     </div>
 
+                                    @if($patient->arrived_at)
+                                        <small class="text-muted">
+                                            Queue #{{ $patient->today_queue_number ?? '-' }}
+                                            &middot; arrived {{ \Carbon\Carbon::parse($patient->arrived_at)->format('H:i') }}
+                                        </small>
+                                    @endif
+
                                     
 
                                 </td>

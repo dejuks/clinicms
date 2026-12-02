@@ -41,6 +41,15 @@ class PatientActivation extends Model
             ->update(['is_current' => false]);
     }
 
+    /**
+     * Daily ticket number: 1, 2, 3 ... in order of arrival, restarts every day.
+     * New registrations, free activations and paid reactivations share ONE queue.
+     */
+    public static function nextQueueNumber(): int
+    {
+        return (int) static::whereDate('created_at', today())->max('queue_number') + 1;
+    }
+
     public function patient()
     {
         return $this->belongsTo(Patient::class);

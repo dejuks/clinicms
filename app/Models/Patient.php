@@ -80,6 +80,36 @@ class Patient extends Model
             LabRequestItem::class
         );
     }
+    /**
+     * FIFO queue (first come, first served) for today's visits.
+     *
+     * Arrival time = when today's visit was opened at the desk
+     * (new registration, free activation or paid reactivation - all treated the same).
+     *
+     *  1. today's visits still waiting for this desk, oldest arrival first
+     *  2. today's visits already handled, latest first
+     *  3. patients with no visit today, latest registered first
+     *
+     * @param  array  $waitingStatuses  activation statuses that still need this desk
+     */
+    public function scopeQueueOrder($query, array $waitingStatuses)
+    {
+        $in = implode(',', array_map(fn ($s) => \DB::getPdo()->quote($s), $waitingStatuses));
+
+        return $query
+            ->leftJoin('patient_activations as qa', function ($join) {
+                $join->on('patients.id', '=', 'qa.patient_id')
+                    ->where('qa.is_current', true)
+                    ->where('qa.created_at', '>=', today());
+            })
+            ->select('patients.*', 'qa.queue_number as today_queue_number', 'qa.created_at as arrived_at', 'qa.status as visit_status')
+            ->orderByRaw("CASE WHEN qa.id IS NULL THEN 2 WHEN qa.status IN ($in) THEN 0 ELSE 1 END")
+            ->orderByRaw("CASE WHEN qa.status IN ($in) THEN qa.created_at END ASC")
+            ->orderByRaw("CASE WHEN qa.status IN ($in) THEN qa.id END ASC")
+            ->orderByDesc('qa.created_at')
+            ->orderByDesc('patients.created_at');
+    }
+
     public function activations()
     {
         return $this->hasMany(PatientActivation::class);

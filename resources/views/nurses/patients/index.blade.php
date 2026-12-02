@@ -206,7 +206,10 @@
 
                                         <span class="badge bg-primary">
 
-                                            Queue #{{ $activation->id }}
+                                            Queue #{{ $p->today_queue_number ?? $activation->queue_number ?? '-' }}
+                                            @if($p->arrived_at)
+                                                <small class="d-block">{{ \Carbon\Carbon::parse($p->arrived_at)->format('H:i') }}</small>
+                                            @endif
 
                                         </span>
 

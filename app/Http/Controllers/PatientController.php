@@ -200,6 +200,12 @@ class PatientController extends Controller
 
                 'patient_id' => $patient->id,
 
+                'queue_number' => PatientActivation::nextQueueNumber(),
+
+                'status' => 'waiting',
+
+                'served_by' => auth()->id(),
+
                 'activation_type' => 'registration',
 
                 'amount' => 0,
@@ -313,9 +319,7 @@ class PatientController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $queue = PatientActivation::max(
-                'queue_number'
-            ) + 1;
+        $queue = PatientActivation::nextQueueNumber();
 
         /*
         |--------------------------------------------------------------------------
@@ -416,9 +420,7 @@ class PatientController extends Controller
             );
         }
 
-        $queue = PatientActivation::max(
-                'queue_number'
-            ) + 1;
+        $queue = PatientActivation::nextQueueNumber();
 
         DB::beginTransaction();
 
