@@ -438,6 +438,22 @@ class DashboardController extends Controller
     */
     public function dashboard()
     {
-        return view('dashboard');
+        // send each user to the dashboard of their role (logo link, after login...)
+        $routes = [
+            'admin' => 'admin.dashboard',
+            'doctor' => 'doctor.dashboard',
+            'nurse' => 'nurse.dashboard',
+            'cashier' => 'cashier.dashboard',
+            'laboratory' => 'lab.dashboard',
+            'pharmacy' => 'pharmacy.dashboard',
+        ];
+
+        $route = $routes[getRoleName()] ?? null;
+
+        if ($route && \Illuminate\Support\Facades\Route::has($route)) {
+            return redirect()->route($route);
+        }
+
+        return redirect()->route('login');
     }
 }

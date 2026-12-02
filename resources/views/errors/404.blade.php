@@ -1,0 +1,5 @@
+@extends('errors.layout')
+@section('code', '404')
+@section('title', 'Page not found')
+@section('message_om', 'Fuulli ykn galmeen barbaaddan hin argamne (haqamee ta\'uu danda\'a).')
+@section('message_en', 'The page or record you are looking for was not found. It may have been deleted or the link is wrong.')

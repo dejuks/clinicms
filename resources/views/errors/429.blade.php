@@ -1,0 +1,6 @@
+@extends('errors.layout')
+@section('code', '429')
+@section('color', '#f0ad4e')
+@section('title', 'Too many requests')
+@section('message_om', 'Gaaffiin baay\'een yeroo gabaabaa keessatti ergameera. Daqiiqaa muraasa booda yaalaa.')
+@section('message_en', 'Too many requests in a short time. Please wait a moment and try again.')

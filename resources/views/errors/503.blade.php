@@ -1,0 +1,6 @@
+@extends('errors.layout')
+@section('code', '503')
+@section('color', '#f0ad4e')
+@section('title', 'Under maintenance')
+@section('message_om', 'Sirni haaromsaa jira. Daqiiqaa muraasa booda deebi\'aa.')
+@section('message_en', 'The system is being updated. Please come back in a few minutes.')

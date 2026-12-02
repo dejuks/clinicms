@@ -1,0 +1,6 @@
+@extends('errors.layout')
+@section('code', '403')
+@section('color', '#dc3545')
+@section('title', 'Access denied')
+@section('message_om', 'Fuula kana banuuf hayyama hin qabdu.')
+@section('message_en', 'You do not have permission to open this page. If you need it, ask the administrator.')

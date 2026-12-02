@@ -1,0 +1,6 @@
+@extends('errors.layout')
+@section('code', '500')
+@section('color', '#dc3545')
+@section('title', 'Something went wrong')
+@section('message_om', 'Rakkoon sirnaa uumameera. Odeeffannoon rakkoo kanaa galmeeffameera; irra deebi\'aa yaalaa ykn bulchaa (admin) beeksisaa.')
+@section('message_en', 'A system error happened. It has been recorded for the administrator. Please try again, or tell the admin the time shown below.')
