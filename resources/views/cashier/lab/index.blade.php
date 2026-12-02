@@ -32,6 +32,50 @@
             </div>
 
 
+            <!-- PAID / UNPAID SUMMARY -->
+            <div class="px-3 pb-2">
+                <div class="row">
+                    @foreach($summary as $key => $s)
+                        <div class="col-md-4 mb-3">
+                            <div class="border rounded-3 p-3 h-100 {{ $key === 'all' ? 'bg-light' : '' }}">
+                                <div class="fw-bold mb-2">{{ $s['label'] }}</div>
+
+                                <div class="d-flex justify-content-between">
+                                    <span class="text-success">
+                                        <i class="fa fa-check-circle"></i> Paid
+                                        <small class="text-muted">({{ number_format($s['paid_n']) }})</small>
+                                    </span>
+                                    <strong class="text-success">{{ number_format($s['paid'], 2) }} ETB</strong>
+                                </div>
+
+                                <div class="d-flex justify-content-between mt-1">
+                                    <a href="{{ route('cashier.lab.index', ['status' => 'pending']) }}" class="text-warning text-decoration-none">
+                                        <i class="fa fa-clock-o"></i> Unpaid
+                                        <small class="text-muted">({{ number_format($s['unpaid_n']) }})</small>
+                                    </a>
+                                    <strong class="text-warning">{{ number_format($s['unpaid'], 2) }} ETB</strong>
+                                </div>
+
+                                @isset($s['cancel'])
+                                    <div class="d-flex justify-content-between mt-1">
+                                        <a href="{{ route('cashier.lab.index', ['status' => 'cancelled']) }}" class="text-secondary text-decoration-none">
+                                            <i class="fa fa-ban"></i> Cancelled
+                                            <small class="text-muted">({{ number_format($s['cancel_n']) }})</small>
+                                        </a>
+                                        <span class="text-secondary">{{ number_format($s['cancel'], 2) }} ETB</span>
+                                    </div>
+                                @endisset
+
+                                <div class="d-flex justify-content-between border-top mt-2 pt-2">
+                                    <span>Total requested</span>
+                                    <strong>{{ number_format($s['paid'] + $s['unpaid'], 2) }} ETB</strong>
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+
             <!-- FILTER -->
 
             <div class="card-body border-bottom">
