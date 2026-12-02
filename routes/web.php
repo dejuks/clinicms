@@ -58,6 +58,15 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/notifications/read/{id}', [NotificationController::class, 'markRead'])
         ->name('notifications.read');
 
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead'])
+        ->name('notifications.readAll');
+
+    Route::post('/notifications/clear-read', [NotificationController::class, 'clearRead'])
+        ->name('notifications.clearRead');
+
+    Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount'])
+        ->name('notifications.unread');
+
     // CHAT: doctor / nurse / laboratory (direct + group, linked to patients, file sharing)
     Route::prefix('chat')->name('chat.')->group(function () {
         Route::get('/', [ChatController::class, 'index'])->name('index');

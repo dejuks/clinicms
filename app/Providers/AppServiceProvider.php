@@ -18,7 +18,8 @@ class AppServiceProvider extends ServiceProvider
     {
         Paginator::useBootstrap();
 
-        View::composer('*', function ($view) {
+        // only the header needs these (was '*' = every view on every page)
+        View::composer('components.header', function ($view) {
 
             if (auth()->check()) {
 
@@ -32,7 +33,7 @@ class AppServiceProvider extends ServiceProvider
                 $notifications = Notification::where('user_id', $userId)
                     ->where('is_read', 0)
                     ->latest()
-                    ->take(5)
+                    ->take(8)
                     ->get();
 
                 /*
