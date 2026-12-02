@@ -80,7 +80,7 @@ class DoctorController extends Controller
             | (registration and reactivation share one queue)
             |--------------------------------------------------------------------------
             */
-            ->queueOrder(['waiting', 'nurse_done'])
+            ->queueOrder(['waiting', 'nurse_done'], true)
 
             ->paginate(15)
 

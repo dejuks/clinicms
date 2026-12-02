@@ -86,15 +86,27 @@ class Patient extends Model
      * Arrival time = when today's visit was opened at the desk
      * (new registration, free activation or paid reactivation - all treated the same).
      *
-     *  1. today's visits still waiting for this desk, oldest arrival first
-     *  2. today's visits already handled, latest first
+     *  1. today's visits still WAITING for this desk, oldest arrival first (FIFO)
+     *  2. today's visits already handled (e.g. diagnosed), latest first
      *  3. patients with no visit today, latest registered first
      *
-     * @param  array  $waitingStatuses  activation statuses that still need this desk
+     * @param  array  $waitingStatuses   activation statuses that still need this desk
+     * @param  bool   $untilDiagnosed    doctor queue: a visit stays "waiting" only until
+     *                                   a diagnosis is written after the patient arrived
      */
-    public function scopeQueueOrder($query, array $waitingStatuses)
+    public function scopeQueueOrder($query, array $waitingStatuses, bool $untilDiagnosed = false)
     {
         $in = implode(',', array_map(fn ($s) => \DB::getPdo()->quote($s), $waitingStatuses));
+
+        $waiting = "qa.id IS NOT NULL AND qa.status IN ($in)";
+
+        if ($untilDiagnosed) {
+            $waiting .= " AND NOT EXISTS (
+                SELECT 1 FROM diagnoses dq
+                JOIN encounters eq ON eq.id = dq.encounter_id
+                WHERE eq.patient_id = patients.id AND dq.created_at >= qa.created_at
+            )";
+        }
 
         return $query
             ->leftJoin('patient_activations as qa', function ($join) {
@@ -103,9 +115,10 @@ class Patient extends Model
                     ->where('qa.created_at', '>=', today());
             })
             ->select('patients.*', 'qa.queue_number as today_queue_number', 'qa.created_at as arrived_at', 'qa.status as visit_status')
-            ->orderByRaw("CASE WHEN qa.id IS NULL THEN 2 WHEN qa.status IN ($in) THEN 0 ELSE 1 END")
-            ->orderByRaw("CASE WHEN qa.status IN ($in) THEN qa.created_at END ASC")
-            ->orderByRaw("CASE WHEN qa.status IN ($in) THEN qa.id END ASC")
+            ->selectRaw("CASE WHEN $waiting THEN 1 ELSE 0 END AS is_waiting")
+            ->orderByRaw("CASE WHEN qa.id IS NULL THEN 2 WHEN $waiting THEN 0 ELSE 1 END")
+            ->orderByRaw("CASE WHEN $waiting THEN qa.created_at END ASC")
+            ->orderByRaw("CASE WHEN $waiting THEN qa.id END ASC")
             ->orderByDesc('qa.created_at')
             ->orderByDesc('patients.created_at');
     }

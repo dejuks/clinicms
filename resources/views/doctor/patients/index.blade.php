@@ -170,14 +170,22 @@
 
                                 }
 
-                                // A patient who arrived today (new, activated or REACTIVATED) is
-                                // "Waiting Diagnosis" until the doctor diagnoses THIS visit:
-                                // a diagnosis / symptoms from an earlier visit do not count.
+                                // Patient with a visit today: the status follows the queue rule -
+                                // "Diagnosed" only when a diagnosis was written AFTER they arrived today
+                                // (in any encounter); otherwise "Waiting Diagnosis".
+                                $waitingToday = $patient->arrived_at && $patient->is_waiting;
+
                                 if ($patient->arrived_at) {
                                     $arrived = \Carbon\Carbon::parse($patient->arrived_at);
 
-                                    if ($latestDiagnosis && $latestDiagnosis->created_at->lt($arrived)) {
+                                    if ($waitingToday) {
                                         $latestDiagnosis = null;
+                                    } elseif (! $latestDiagnosis || $latestDiagnosis->created_at->lt($arrived)) {
+                                        $latestDiagnosis = $patient->encounters
+                                            ->flatMap->diagnoses
+                                            ->filter(fn ($d) => $d->created_at->gte($arrived))
+                                            ->sortBy(fn ($d) => sprintf('%s-%012d', $d->created_at, $d->id))
+                                            ->last();
                                     }
 
                                     if ($latestRecord && $latestRecord->created_at->lt($arrived)) {
@@ -208,8 +216,10 @@
 
                                     @if($patient->arrived_at)
                                         <small class="text-muted">
-                                            Queue #{{ $patient->today_queue_number ?? '-' }}
-                                            &middot; arrived {{ \Carbon\Carbon::parse($patient->arrived_at)->format('H:i') }}
+                                            @if($patient->today_queue_number)
+                                                Queue #{{ $patient->today_queue_number }} &middot;
+                                            @endif
+                                            arrived {{ \Carbon\Carbon::parse($patient->arrived_at, config('app.timezone'))->timezone('Africa/Addis_Ababa')->format('H:i') }}
                                         </small>
                                     @endif
 

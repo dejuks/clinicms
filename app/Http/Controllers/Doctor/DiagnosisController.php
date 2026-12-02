@@ -37,6 +37,8 @@ class DiagnosisController extends Controller
 
         ]);
 
+        $encounter = Encounter::findOrFail($encounterId);
+
         Diagnosis::create([
 
             'encounter_id'=>$encounterId,
@@ -52,13 +54,17 @@ class DiagnosisController extends Controller
 
         ]);
 
+        // today's visit is finished for the doctor -> leaves the waiting queue
+        \App\Models\PatientActivation::where('patient_id', $encounter->patient_id)
+            ->where('is_current', true)
+            ->whereDate('created_at', today())
+            ->update(['status' => 'doctor_done']);
+
         return redirect()
 
             ->route(
                 'doctor.patients.history',
-                Encounter::findOrFail(
-                    $encounterId
-                )->patient_id
+                $encounter->patient_id
             )
 
             ->with(
