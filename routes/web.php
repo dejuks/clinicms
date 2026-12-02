@@ -328,7 +328,7 @@ Route::middleware(['auth'])->group(function () {
     | ADMIN DASHBOARD
     |--------------------------------------------------------------------------
     */
-    Route::get('/admin/dashboard', [DashboardController::class, 'adminDashboard'])
+    Route::get('/admin/dashboard', [\App\Http\Controllers\Admin\AdminDashboardController::class, 'index'])
         ->name('admin.dashboard');
 
     /*
