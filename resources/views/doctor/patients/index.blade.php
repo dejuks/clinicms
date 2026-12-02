@@ -147,11 +147,15 @@
 
                                 // latest patient record
                                 $latestRecord =
-                                    $patient->records->last();
+                                    $patient->records
+                                        ->sortBy(fn ($r) => sprintf('%s-%012d', $r->created_at, $r->id))
+                                        ->last();
 
                                 // latest encounter
                                 $latestEncounter =
-                                    $patient->encounters->last();
+                                    $patient->encounters
+                                        ->sortBy(fn ($e) => sprintf('%s-%012d', $e->created_at, $e->id))
+                                        ->last();
 
                                 // latest diagnosis
                                 $latestDiagnosis = null;
@@ -161,6 +165,7 @@
                                     $latestDiagnosis =
                                         $latestEncounter
                                         ->diagnoses
+                                        ->sortBy(fn ($d) => sprintf('%s-%012d', $d->created_at, $d->id))
                                         ->last();
 
                                 }

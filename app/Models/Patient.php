@@ -92,6 +92,9 @@ class Patient extends Model
         )->where(
             'is_current',
             true
+        )->whereDate(
+            'patient_activations.created_at',
+            today()
         );
     }
 

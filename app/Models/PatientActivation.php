@@ -19,6 +19,28 @@ class PatientActivation extends Model
 
     ];
 
+    /**
+     * A visit (activation) only lasts for the day it was opened.
+     * Close every activation from an earlier day so the patient can be
+     * activated / reactivated again when they come back.
+     */
+    public static function closeStale(): int
+    {
+        return static::where('is_current', true)
+            ->whereDate('created_at', '<', today())
+            ->update(['is_current' => false]);
+    }
+
+    /**
+     * Close any open activation of this patient before a new one is opened.
+     */
+    public static function closeForPatient(int $patientId): int
+    {
+        return static::where('patient_id', $patientId)
+            ->where('is_current', true)
+            ->update(['is_current' => false]);
+    }
+
     public function patient()
     {
         return $this->belongsTo(Patient::class);

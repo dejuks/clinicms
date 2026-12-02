@@ -183,32 +183,43 @@
                                     @php
                                         $currentActivation = $p->currentActivation;
 
+                                        $lastVisit = optional($p->latestActivation)->created_at
+                                            ?? ($p->last_activation_date ? \Carbon\Carbon::parse($p->last_activation_date) : null);
+
+                                        // free activation window is counted from the last PAID registration / reactivation
                                         $days = $p->last_activation_date
-                                            ? \Carbon\Carbon::parse($p->last_activation_date)->diffInDays(now())
-                                            : 0;
+                                            ? (int) \Carbon\Carbon::parse($p->last_activation_date)->startOfDay()->diffInDays(today())
+                                            : 999;
                                     @endphp
 
 
-                                    {{-- PATIENT ALREADY ACTIVATED / WAITING IN QUEUE --}}
+                                    {{-- PATIENT ALREADY ACTIVE TODAY --}}
                                     @if($currentActivation)
 
                                         <span class="badge bg-primary">
+                                            @if($currentActivation->queue_number)
+                                                In Queue #{{ $currentActivation->queue_number }}
+                                            @else
+                                                Active today
+                                            @endif
+                                        </span>
 
-            In Queue #{{ $currentActivation->queue_number }}
-
-        </span>
-
-
-                                        {{-- NO CURRENT ACTIVE QUEUE --}}
+                                        {{-- RETURNING PATIENT: NO VISIT OPEN TODAY --}}
                                     @else
 
-                                        {{-- FREE ACTIVATION --}}
+                                        @if($lastVisit)
+                                            <div class="small text-muted mb-1">
+                                                Last visit: {{ $lastVisit->format('d M Y') }}
+                                            </div>
+                                        @endif
+
+                                        {{-- FREE ACTIVATION (within 15 days of last paid visit) --}}
                                         @if($days <= 15)
 
                                             <a href="{{ route('patients.activate.form',$p->id) }}"
                                                class="btn btn-success btn-sm">
 
-                                                Activate
+                                                <i class="fa fa-check"></i> Activate (free)
 
                                             </a>
 
@@ -218,7 +229,7 @@
                                             <a href="{{ route('patients.reactivate.form',$p->id) }}"
                                                class="btn btn-warning btn-sm">
 
-                                                Reactivate
+                                                <i class="fa fa-redo"></i> Reactivate
 
                                             </a>
 

@@ -23,6 +23,8 @@ class DoctorController extends Controller
     */
     public function patients(Request $request)
     {
+        PatientActivation::closeStale();
+
         $patients = Patient::with([
             'records.user',
             'encounters.diagnoses',
@@ -77,12 +79,11 @@ class DoctorController extends Controller
             | Join Activation Table
             |--------------------------------------------------------------------------
             */
-            ->leftJoin(
-                'patient_activations',
-                'patients.id',
-                '=',
-                'patient_activations.patient_id'
-            )
+            // only today's open visit, so a patient with several visits is listed once
+            ->leftJoin('patient_activations', function ($join) {
+                $join->on('patients.id', '=', 'patient_activations.patient_id')
+                    ->where('patient_activations.is_current', true);
+            })
 
             ->select('patients.*')
 

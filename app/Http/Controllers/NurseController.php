@@ -18,6 +18,8 @@ class NurseController extends Controller
     */
     public function patients(Request $request)
 {
+    PatientActivation::closeStale();
+
     $patients = Patient::with([
         'records.user',
         'latestActivation'

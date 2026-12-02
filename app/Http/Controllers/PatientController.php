@@ -18,18 +18,24 @@ class PatientController extends Controller
 {
     public function index(Request $request)
     {
-        $patients = Patient::with('currentActivation')
+        PatientActivation::closeStale();
 
-            ->when($request->search, function ($query) use ($request) {
+        $patients = Patient::with(['currentActivation', 'latestActivation'])
 
-                $query->where(function ($q) use ($request) {
+            ->when(trim((string) $request->search) !== '', function ($query) use ($request) {
 
-                    $q->where('first_name', 'like', '%' . $request->search . '%')
-                        ->orWhere('middle_name', 'like', '%' . $request->search . '%')
-                        ->orWhere('last_name', 'like', '%' . $request->search . '%')
-                        ->orWhere('patient_code', 'like', '%' . $request->search . '%')
-                        ->orWhere('phone', 'like', '%' . $request->search . '%');
-                });
+                // "Iman Ahmed", "iman 0931", "PT-1796..." - every word must match
+                foreach (preg_split('/\s+/', trim($request->search)) as $word) {
+
+                    $query->where(function ($q) use ($word) {
+
+                        $q->where('first_name', 'like', '%' . $word . '%')
+                            ->orWhere('middle_name', 'like', '%' . $word . '%')
+                            ->orWhere('last_name', 'like', '%' . $word . '%')
+                            ->orWhere('patient_code', 'like', '%' . $word . '%')
+                            ->orWhere('phone', 'like', '%' . $word . '%');
+                    });
+                }
 
             })
 
@@ -74,7 +80,20 @@ class PatientController extends Controller
         |   - Returned after 15 days                            -> PAID reactivation
         */
 
-        $existing = Patient::where('phone', $request->phone)->first();
+        PatientActivation::closeStale();
+
+        // Same first + last name AND (same phone OR same middle name).
+        // Phone alone is not enough: family members often share one phone.
+        $existing = Patient::whereRaw('LOWER(TRIM(first_name)) = ?', [mb_strtolower(trim($request->first_name))])
+            ->whereRaw('LOWER(TRIM(last_name)) = ?', [mb_strtolower(trim($request->last_name))])
+            ->where(function ($q) use ($request) {
+                $q->where('phone', $request->phone);
+                if (trim((string) $request->middle_name) !== '') {
+                    $q->orWhereRaw('LOWER(TRIM(middle_name)) = ?', [mb_strtolower(trim($request->middle_name))]);
+                }
+            })
+            ->orderBy('id')
+            ->first();
 
         if ($existing) {
 
@@ -244,6 +263,8 @@ class PatientController extends Controller
     {
         $patient = Patient::findOrFail($id);
 
+        PatientActivation::closeStale();
+
         /*
         |--------------------------------------------------------------------------
         | Check active queue already exists
@@ -302,11 +323,15 @@ class PatientController extends Controller
         |--------------------------------------------------------------------------
         */
 
+        PatientActivation::closeForPatient($patient->id);
+
         PatientActivation::create([
 
             'patient_id' => $patient->id,
 
             'activation_type' => 'free_activation',
+
+            'served_by' => auth()->id(),
 
             'amount' => 0,
 
@@ -322,21 +347,35 @@ class PatientController extends Controller
 
         ]);
 
+        $patient->update(['card_status' => 'active']);
+
+        NotificationHelper::sendToRole(
+            'nurse',
+            'Patient Activated',
+            'Returning patient ' . $patient->first_name . ' ' . $patient->last_name,
+            route('nurse.patients')
+        );
+
         return redirect()
-            ->route('patients.index')
+            ->route('patients.index', ['search' => $patient->patient_code])
             ->with(
                 'success',
-                'Patient activated successfully.'
+                'Patient activated successfully (free, within 15 days).'
             );
     }
 
     public function showReactivationForm($id)
     {
-        $patient = Patient::findOrFail($id);
+        $patient = Patient::with('latestActivation')->findOrFail($id);
+
+        $service = Service::where('category', 'registration')->orderBy('id')->first();
+
+        $lastVisit = $patient->latestActivation?->created_at
+            ?? ($patient->last_activation_date ? Carbon::parse($patient->last_activation_date) : null);
 
         return view(
             'patients.reactivate',
-            compact('patient')
+            compact('patient', 'service', 'lastVisit')
         );
     }
 
@@ -345,11 +384,13 @@ class PatientController extends Controller
     {
         $request->validate([
 
-            'amount' => 'required|numeric'
+            'amount' => 'required|numeric|min:0'
 
         ]);
 
         $patient = Patient::findOrFail($id);
+
+        PatientActivation::closeStale();
 
         /*
         |--------------------------------------------------------------------------
@@ -379,9 +420,15 @@ class PatientController extends Controller
                 'queue_number'
             ) + 1;
 
+        DB::beginTransaction();
+
+        PatientActivation::closeForPatient($patient->id);
+
         PatientActivation::create([
 
             'patient_id' => $patient->id,
+
+            'served_by' => auth()->id(),
 
             'activation_type' => 'paid_reactivation',
 
@@ -401,12 +448,61 @@ class PatientController extends Controller
 
         $patient->update([
 
-            'last_activation_date' => now()
+            'last_activation_date' => now(),
+
+            'card_status' => 'active'
 
         ]);
 
+        /*
+        |--------------------------------------------------------------------------
+        | Reactivation fee -> invoice, paid at the cashier like a registration
+        |--------------------------------------------------------------------------
+        */
+        $invoice = null;
+
+        $service = Service::where('category', 'registration')->orderBy('id')->first();
+
+        if ($service && $request->amount > 0) {
+
+            $invoice = Invoice::create([
+                'patient_id' => $patient->id,
+                'invoice_number' => 'INV-RA-' . $patient->id . '-' . time(),
+                'subtotal' => $request->amount,
+                'discount' => 0,
+                'tax' => 0,
+                'total_amount' => $request->amount,
+                'payment_status' => 'Pending',
+                'reference' => 'Card reactivation',
+            ]);
+
+            InvoiceItem::create([
+                'invoice_id' => $invoice->id,
+                'service_id' => $service->id,
+                'quantity' => 1,
+                'unit_price' => $request->amount,
+                'total' => $request->amount,
+                'note' => 'Card reactivation',
+            ]);
+        }
+
+        DB::commit();
+
+        NotificationHelper::sendToRole(
+            'nurse',
+            'Patient Reactivated',
+            'Returning patient ' . $patient->first_name . ' ' . $patient->last_name,
+            route('nurse.patients')
+        );
+
+        if ($invoice) {
+            return redirect()
+                ->route('invoices.payment', $invoice->id)
+                ->with('success', 'Patient reactivated. Please collect the reactivation fee.');
+        }
+
         return redirect()
-            ->route('patients.index')
+            ->route('patients.index', ['search' => $patient->patient_code])
             ->with(
                 'success',
                 'Patient reactivated successfully.'

@@ -2,21 +2,27 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Attributes\Description;
-use Illuminate\Console\Attributes\Signature;
+use App\Models\Patient;
+use App\Models\PatientActivation;
 use Illuminate\Console\Command;
 
-#[Signature('app:expire-patient-cards')]
-#[Description('Command description')]
 class ExpirePatientCards extends Command
 {
-    /**
-     * Execute the console command.
-     */
-        protected $signature = 'patients:expire-cards';
+    protected $signature = 'patients:expire-cards';
 
-    public function handle()
+    protected $description = 'Close visits from earlier days and mark cards expired after 15 days';
+
+    public function handle(): int
     {
-        //
+        $closed = PatientActivation::closeStale();
+
+        $expired = Patient::where('card_status', 'active')
+            ->whereNotNull('last_activation_date')
+            ->whereDate('last_activation_date', '<', today()->subDays(15))
+            ->update(['card_status' => 'expired']);
+
+        $this->info("Closed {$closed} old visit(s), expired {$expired} card(s).");
+
+        return self::SUCCESS;
     }
 }
