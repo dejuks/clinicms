@@ -145,12 +145,22 @@ class LabController extends Controller
 
             DB::commit();
 
-            NotificationHelper::sendToRole(
-                'doctor',
-                'Lab Results',
-                'Lab Results for Lab Request #' . $labRequest->id,
-                route('doctor.lab.results')
-            );
+            // the doctor who asked for the test, straight to the result page
+            if ($labRequest->doctor_id) {
+                NotificationHelper::sendToUser(
+                    $labRequest->doctor_id,
+                    'Lab Results',
+                    'Lab Results for Lab Request #' . $labRequest->id . ' - ' . optional($labRequest->patient)->first_name . ' ' . optional($labRequest->patient)->last_name,
+                    route('doctor.lab.result.show', $labRequest->id)
+                );
+            } else {
+                NotificationHelper::sendToRole(
+                    'doctor',
+                    'Lab Results',
+                    'Lab Results for Lab Request #' . $labRequest->id,
+                    route('doctor.lab.results', ['search' => $labRequest->id])
+                );
+            }
 
         } catch (\Exception $e) {
 

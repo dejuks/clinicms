@@ -65,8 +65,8 @@ class MedicationCashierController extends Controller
         NotificationHelper::sendToRole(
             'pharmacy',
             'Payment received',
-            'Cashier collected payment for a medication request. Ready for dispensing.',
-            route('pharmacy.medication.index')
+            'Medication Request #' . $medicationRequest->id . ' is paid - ready for dispensing.',
+            route('pharmacy.medication.show', $medicationRequest->id)
         );
 
         return back()->with(

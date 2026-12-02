@@ -194,7 +194,7 @@ class PatientController extends Controller
                 'nurse',
                 'New Patient',
                 'New Patient ' . $patient->first_name . ' ' . $patient->last_name,
-                route('nurse.patients')
+                route('nurse.assessment.create', $patient->id)
             );
             PatientActivation::create([
 
@@ -357,7 +357,7 @@ class PatientController extends Controller
             'nurse',
             'Patient Activated',
             'Returning patient ' . $patient->first_name . ' ' . $patient->last_name,
-            route('nurse.patients')
+            route('nurse.assessment.create', $patient->id)
         );
 
         return redirect()
@@ -494,7 +494,7 @@ class PatientController extends Controller
             'nurse',
             'Patient Reactivated',
             'Returning patient ' . $patient->first_name . ' ' . $patient->last_name,
-            route('nurse.patients')
+            route('nurse.assessment.create', $patient->id)
         );
 
         if ($invoice) {

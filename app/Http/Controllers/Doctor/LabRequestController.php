@@ -148,8 +148,8 @@ class LabRequestController extends Controller
             NotificationHelper::sendToRole(
                 'cashier',
                 'New Lab Request',
-                'Doctor created a new laboratory payment request.',
-                route('cashier.lab.index')
+                'Lab Request #' . $labRequest->id . ' for ' . optional($labRequest->patient)->first_name . ' ' . optional($labRequest->patient)->last_name . ' is waiting for payment.',
+                route('cashier.lab.index', ['search' => optional($labRequest->patient)->patient_code])
             );
 
 

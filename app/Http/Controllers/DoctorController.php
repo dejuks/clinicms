@@ -417,7 +417,9 @@ public function updateHistory(Request $request, Encounter $history)
 
                 'New Lab Request',
 
-                'Doctor created new laboratory payment request.'
+                'Lab Request #' . $labRequest->id . ' for ' . optional($labRequest->patient)->first_name . ' ' . optional($labRequest->patient)->last_name . ' is waiting for payment.',
+
+                route('cashier.lab.index', ['search' => optional($labRequest->patient)->patient_code])
 
             );
 

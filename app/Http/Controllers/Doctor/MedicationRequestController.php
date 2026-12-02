@@ -149,8 +149,8 @@ class MedicationRequestController extends Controller
             NotificationHelper::sendToRole(
                 'cashier',
                 'New Medication Request',
-                'Doctor created a new medication payment request.',
-                route('cashier.medication.index')
+                'Medication Request #' . $medicationRequest->id . ' for ' . optional($encounter->patient)->first_name . ' ' . optional($encounter->patient)->last_name . ' is waiting for payment.',
+                route('cashier.medication.index', ['search' => optional($encounter->patient)->patient_code])
             );
 
             DB::commit();

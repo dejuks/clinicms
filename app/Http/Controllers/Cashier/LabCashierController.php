@@ -63,8 +63,8 @@ class LabCashierController extends Controller
         NotificationHelper::sendToRole(
             'laboratory',
             'Payment request received',
-            'Cashier payed a laboratory payment request.',
-            route('laboratorist.lab.index')
+            'Lab Request #' . $labRequest->id . ' for ' . optional($labRequest->patient)->first_name . ' ' . optional($labRequest->patient)->last_name . ' is paid - ready for testing.',
+            route('laboratorist.lab.show', $labRequest->id)
         );
         return back()->with(
             'success',

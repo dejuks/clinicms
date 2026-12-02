@@ -36,15 +36,11 @@ class NotificationController extends Controller
 
         $notification->update(['is_read' => true]);
 
-        // only follow links that point to this application
-        $url = (string) $notification->url;
-        $host = parse_url($url, PHP_URL_HOST);
+        // go straight to the record (lab result, patient, request...), not a list
+        $target = \App\Support\NotificationLink::resolve($notification);
 
-        if ($url !== '' && ($host === null || $host === request()->getHost())) {
-            $path = (parse_url($url, PHP_URL_PATH) ?: '/')
-                . (parse_url($url, PHP_URL_QUERY) ? '?' . parse_url($url, PHP_URL_QUERY) : '');
-
-            return redirect($path);
+        if ($target) {
+            return redirect($target);
         }
 
         return redirect()->route('notifications.index');
