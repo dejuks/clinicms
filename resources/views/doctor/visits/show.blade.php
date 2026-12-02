@@ -66,7 +66,7 @@
 
                             {{ $visit->patient->first_name }}
 
-                            {{ $visit->patient->last_name }}
+                            {{ $visit->patient->middle_name }} {{ $visit->patient->last_name }}
 
                         </div>
 

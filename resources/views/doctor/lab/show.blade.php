@@ -23,7 +23,7 @@ bg-success text-white">
 
                     {{ $labRequest->patient->first_name }}
 
-                    {{ $labRequest->patient->last_name }}
+                    {{ $labRequest->patient->middle_name }} {{ $labRequest->patient->last_name }}
 
                 </h5>
 

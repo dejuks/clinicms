@@ -18,7 +18,7 @@ class DoctorLabController extends Controller
             'laboratoryResults'
         ])
             ->where('doctor_id', auth()->id())
-            ->where('status', 'completed')
+            ->whereIn('status', ['processing', 'completed']) // processing = some results already sent
 
             ->when($request->search, function ($query) use ($request) {
 

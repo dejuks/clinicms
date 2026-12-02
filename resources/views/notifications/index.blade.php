@@ -48,7 +48,7 @@
                                 ({{ $notification->created_at->diffForHumans() }})
                             </small>
                         </div>
-                        <div class="text-muted">{{ $notification->message }}</div>
+                        <div class="text-muted">{{ \App\Support\NotificationLink::text($notification) }}</div>
                         @unless($notification->is_read)
                             <small class="text-primary">New - click to open</small>
                         @endunless

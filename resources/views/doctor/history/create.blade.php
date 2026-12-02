@@ -504,7 +504,7 @@
                 <div class="card-body text-end">
 
                     <a
-                        href="{{ url()->previous() }}"
+                        href="{{ route('doctor.history', $encounter->patient_id) }}"
                         class="btn btn-secondary"
                     >
 
@@ -518,6 +518,17 @@
                     >
 
                         Save Examination
+
+                    </button>
+
+                    <button
+                        type="submit"
+                        name="next"
+                        value="diagnosis"
+                        class="btn btn-primary"
+                    >
+
+                        Save &amp; write diagnosis
 
                     </button>
 

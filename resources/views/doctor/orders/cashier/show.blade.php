@@ -41,7 +41,7 @@
 
                             {{ $order->encounter->patient->first_name }}
 
-                            {{ $order->encounter->patient->last_name }}
+                            {{ $order->encounter->patient->middle_name }} {{ $order->encounter->patient->last_name }}
 
                         </p>
 

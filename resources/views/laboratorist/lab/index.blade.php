@@ -137,6 +137,8 @@
 
                             <th>#</th>
                             <th>Patient</th>
+                            <th>Age</th>
+                            <th>Sex</th>
                             <th>Doctor</th>
                             <th>Tests</th>
                             <th>Status</th>
@@ -168,7 +170,7 @@
                                     <div class="fw-bold">
 
                                         {{ $order->patient->first_name }}
-                                        {{ $order->patient->last_name }}
+                                        {{ $order->patient->middle_name }} {{ $order->patient->last_name }}
 
                                     </div>
 
@@ -179,6 +181,8 @@
                                     </small>
 
                                 </td>
+                                <td>{{ $order->patient->age ?? '-' }}</td>
+                                <td>{{ $order->patient->gender ?? '-' }}</td>
 
 
                                 <!-- DOCTOR -->
@@ -222,6 +226,14 @@
 
                                     </span>
 
+                                    @elseif($order->status == 'processing')
+
+                                        <span class="badge bg-warning text-dark">
+
+                                        Partly sent - {{ $order->items->filter(fn ($i) => $i->completed)->count() }} of {{ $order->items->count() }}
+
+                                    </span>
+
                                     @elseif($order->status == 'completed')
 
                                         <span class="badge bg-info">
@@ -259,7 +271,7 @@
 
                             <tr>
 
-                                <td colspan="6" class="text-center py-4">
+                                <td colspan="8" class="text-center py-4">
 
                                     No laboratory requests found
 

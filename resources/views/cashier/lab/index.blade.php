@@ -182,6 +182,8 @@
 
                             <th>#</th>
                             <th>Patient</th>
+                            <th>Age</th>
+                            <th>Sex</th>
                             <th>Doctor</th>
                             <th>Requested Tests</th>
                             <th>Total Cost</th>
@@ -220,7 +222,7 @@
                                     <div class="fw-semibold">
 
                                         {{ $order->patient->first_name }}
-                                        {{ $order->patient->last_name }}
+                                        {{ $order->patient->middle_name }} {{ $order->patient->last_name }}
 
                                     </div>
 
@@ -232,6 +234,8 @@
                                     </small>
 
                                 </td>
+                                <td>{{ $order->patient->age ?? '-' }}</td>
+                                <td>{{ $order->patient->gender ?? '-' }}</td>
 
 
                                 <!-- DOCTOR -->
@@ -375,7 +379,7 @@
 
                             <tr>
 
-                                <td colspan="7"
+                                <td colspan="9"
                                     class="text-center py-4">
 
                                     No laboratory orders found

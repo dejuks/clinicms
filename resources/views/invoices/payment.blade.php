@@ -122,7 +122,7 @@
                                             <h5 class="fw-bold mb-1">
 
                                                 {{ $invoice->patient->first_name ?? '' }}
-                                                {{ $invoice->patient->last_name ?? '' }}
+                                                {{ $invoice->patient->middle_name ?? '' }} {{ $invoice->patient->last_name ?? '' }}
 
                                             </h5>
 

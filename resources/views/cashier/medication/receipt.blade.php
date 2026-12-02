@@ -19,7 +19,7 @@
                         <strong>Patient</strong>
                         <p>
                             {{ $medicationRequest->patient->first_name }}
-                            {{ $medicationRequest->patient->last_name }}
+                            {{ $medicationRequest->patient->middle_name }} {{ $medicationRequest->patient->last_name }}
                             <br>
                             <small class="text-muted">Card: {{ $medicationRequest->patient->patient_code }}</small>
                         </p>

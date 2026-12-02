@@ -8,7 +8,6 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <link rel="shortcut icon" type="image/x-icon" href="assets/img/favicon.ico">
     <title>Niyana Medium Clinic</title>
-    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <link rel="stylesheet" type="text/css" href="{{asset('assets/css/bootstrap.min.css')}}">
     <link rel="stylesheet" type="text/css" href="{{asset('assets/css/font-awesome.min.css')}}">
     <link rel="stylesheet" type="text/css" href="{{asset('assets/css/style.css')}}">
@@ -48,7 +47,27 @@
 <script src="{{asset('assets/js/Chart.bundle.js')}}"></script>
 <script src="{{asset('assets/js/chart.js')}}"></script>
 <script src="{{asset('assets/js/app.js')}}"></script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+{{-- Bootstrap 5 served from this server (tabs, modals). Loading it from the internet failed on slow
+     connections, which made the doctor tabs (Exam/History, Orders, Lab, Diagnosis) and Edit buttons dead. --}}
+<script src="{{ asset('assets/js/bootstrap5.bundle.min.js') }}"></script>
+<script>
+    /* Stop double saving: after a form is submitted, its submit buttons are disabled
+       (a double click created every order twice). Forms sent by JavaScript are not affected. */
+    document.addEventListener('submit', function (e) {
+        var form = e.target;
+        setTimeout(function () {
+            if (e.defaultPrevented || form.hasAttribute('data-allow-resubmit')) return;
+            form.querySelectorAll('button[type="submit"], button:not([type]), input[type="submit"]').forEach(function (b) {
+                b.disabled = true;
+                b.setAttribute('data-was-disabled', '1');
+            });
+            // re-enable after 8 s in case the page did not change (e.g. download)
+            setTimeout(function () {
+                form.querySelectorAll('[data-was-disabled]').forEach(function (b) { b.disabled = false; b.removeAttribute('data-was-disabled'); });
+            }, 8000);
+        }, 0);
+    }, false);
+</script>
 
 @stack('scripts')
 </body>

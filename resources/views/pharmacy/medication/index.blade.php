@@ -67,7 +67,7 @@
                                     <td>{{ ($orders->currentPage() - 1) * $orders->perPage() + $loop->iteration }}</td>
                                     <td>
                                         <div class="fw-semibold">
-                                            {{ $order->patient->first_name }} {{ $order->patient->last_name }}
+                                            {{ $order->patient->first_name }} {{ $order->patient->middle_name }} {{ $order->patient->last_name }}
                                         </div>
                                         <small class="text-muted">Card: {{ $order->patient->patient_code }}</small>
                                     </td>

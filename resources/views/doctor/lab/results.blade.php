@@ -26,6 +26,8 @@
                         <thead class="table-light">
                         <tr>
                             <th>Patient</th>
+                            <th>Age</th>
+                            <th>Sex</th>
                             <th>Tests</th>
                             <th>Date</th>
                             <th>Status</th>
@@ -41,8 +43,10 @@
 
                                 <td>
                                     {{ $request->patient->first_name }}
-                                    {{ $request->patient->last_name }}
+                                    {{ $request->patient->middle_name }} {{ $request->patient->last_name }}
                                 </td>
+                                <td>{{ $request->patient->age ?? '-' }}</td>
+                                <td>{{ $request->patient->gender ?? '-' }}</td>
 
                                 <td>
                                     @foreach($request->items as $item)
@@ -53,13 +57,19 @@
                                 </td>
 
                                 <td>
-                                    {{ $request->completed_at?->format('d M Y') }}
+                                    {{ ($request->completed_at ?? $request->updated_at)?->timezone('Africa/Addis_Ababa')->format('d M Y') }}
                                 </td>
 
                                 <td>
-                                    <span class="badge bg-success">
-                                        Completed
-                                    </span>
+                                    @if($request->status === 'processing')
+                                        <span class="badge bg-warning text-dark">
+                                            Partial - {{ $request->laboratoryResults->count() }} of {{ $request->items->count() }}
+                                        </span>
+                                    @else
+                                        <span class="badge bg-success">
+                                            Completed
+                                        </span>
+                                    @endif
                                 </td>
 
                                 <td>
@@ -79,7 +89,7 @@
                         @empty
 
                             <tr>
-                                <td colspan="5">
+                                <td colspan="7">
                                     No completed laboratory results.
                                 </td>
                             </tr>

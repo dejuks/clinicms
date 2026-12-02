@@ -13,7 +13,10 @@ class LabRequestItem extends Model
         'price',
         'note',
         'result',
-        'status'
+        'status',
+        'unit',
+        'reference_range',
+        'completed'
 
     ];
 

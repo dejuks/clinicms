@@ -54,7 +54,7 @@
                            class="dropdown-item border-bottom py-2 notification-item unread"
                            style="white-space: normal;">
                             <strong>{{ $notification->title }}</strong><br>
-                            <small class="text-muted">{{ $notification->message }}</small><br>
+                            <small class="text-muted">{{ \App\Support\NotificationLink::text($notification) }}</small><br>
                             <small class="text-secondary">{{ $notification->created_at->diffForHumans() }}</small>
                         </a>
                     @empty

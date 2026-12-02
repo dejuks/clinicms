@@ -26,7 +26,7 @@
                         <h2 class="fw-bold mb-1">
 
                             {{ $patient->first_name }}
-                            {{ $patient->last_name }}
+                            {{ $patient->middle_name }} {{ $patient->last_name }}
 
                         </h2>
 
@@ -94,7 +94,7 @@
                                         <th width="35%">Full Name</th>
                                         <td>
                                             {{ $patient->first_name }}
-                                            {{ $patient->last_name }}
+                                            {{ $patient->middle_name }} {{ $patient->last_name }}
                                         </td>
                                     </tr>
 

@@ -182,9 +182,9 @@ class DoctorController extends Controller
 }
 
 
-public function updateHistory(Request $request, Encounter $history)
+public function updateHistory(Request $request, \App\Models\PatientHistory $history)
 {
-    $history->update($request->all());
+    $history->update($request->only($history->getFillable()));
 
     return back()->with(
         'success',
@@ -446,4 +446,49 @@ public function updateHistory(Request $request, Encounter $history)
     }
 
     
+
+    /*
+    |--------------------------------------------------------------------------
+    | TODAY'S VISIT - one click for History / Diagnosis / Order / Lab / Medication
+    |--------------------------------------------------------------------------
+    | An "encounter" = one visit of the patient to the doctor. Everything the doctor
+    | writes that day (history, diagnosis, orders, lab, medication) belongs to it.
+    | It is created automatically here, so the doctor never has to create it by hand.
+    */
+    public function todayVisit(Patient $patient, string $action)
+    {
+        $routes = [
+            'history' => 'doctor.history.create',
+            'diagnosis' => 'doctor.diagnosis.create',
+            'order' => 'doctor.orders.create',
+            'lab' => 'doctor.lab.create',
+            'medication' => 'doctor.medication.create',
+        ];
+
+        abort_unless(isset($routes[$action]), 404);
+
+        $dayStart = now('Africa/Addis_Ababa')->startOfDay()->setTimezone(config('app.timezone'));
+
+        $encounter = Encounter::where('patient_id', $patient->id)
+            ->where('created_at', '>=', $dayStart)
+            ->latest('id')
+            ->first();
+
+        if (! $encounter) {
+            $symptoms = PatientRecord::where('patient_id', $patient->id)
+                ->where('created_at', '>=', $dayStart)
+                ->latest()
+                ->value('symptoms');
+
+            $encounter = Encounter::create([
+                'patient_id' => $patient->id,
+                'doctor_id' => auth()->id(),
+                'visit_date' => now(),
+                'chief_complaint' => $symptoms ?: 'Visit',
+                'status' => 'open',
+            ]);
+        }
+
+        return redirect()->route($routes[$action], $encounter->id);
+    }
 }

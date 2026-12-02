@@ -23,7 +23,7 @@
                 <div class="chat-ref">
                     <i class="fa fa-flask"></i>
                     Lab request #{{ $m->labRequest->id }}
-                    @if($m->patient) &middot; {{ $m->patient->first_name }} {{ $m->patient->last_name }} @endif
+                    @if($m->patient) &middot; {{ $m->patient->first_name }} {{ $m->patient->middle_name }} {{ $m->patient->last_name }} @endif
                     &middot; <span class="badge bg-secondary">{{ ucfirst($m->labRequest->status) }}</span>
                     <div class="chat-ref-items">
                         @foreach($m->labRequest->items as $item)
@@ -37,7 +37,7 @@
             @elseif($m->patient)
                 <div class="chat-ref">
                     <i class="fa fa-user"></i>
-                    {{ $m->patient->first_name }} {{ $m->patient->last_name }} ({{ $m->patient->patient_code }})
+                    {{ $m->patient->first_name }} {{ $m->patient->middle_name }} {{ $m->patient->last_name }} ({{ $m->patient->patient_code }})
                 </div>
             @endif
 

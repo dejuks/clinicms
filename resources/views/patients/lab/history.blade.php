@@ -17,7 +17,7 @@
 
                     Patient:
                     {{ $patient->first_name }}
-                    {{ $patient->last_name }}
+                    {{ $patient->middle_name }} {{ $patient->last_name }}
 
                 </small>
 

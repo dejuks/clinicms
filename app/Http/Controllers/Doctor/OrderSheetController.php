@@ -133,6 +133,18 @@ class OrderSheetController extends Controller
 
         ]);
 
+        // same order for the same visit saved again within 2 minutes = double click: keep only one
+        $duplicate = OrderSheet::where('encounter_id', $encounterId)
+            ->where('order_text', $request->order_text)
+            ->where('created_at', '>=', now()->subMinutes(2))
+            ->exists();
+
+        if ($duplicate) {
+            return redirect()
+                ->route('doctor.orders.index')
+                ->with('success', 'Order Sheet created.');
+        }
+
         OrderSheet::create([
 
             'encounter_id'=>$encounterId,

@@ -170,55 +170,38 @@ public function updateOrder(
     $request->validate([
         'order_date' => 'required',
         'order_text' => 'required',
-        'amount' => 'nullable|numeric',
+        'amount' => 'nullable|numeric|min:0',
+        'status' => 'nullable|in:pending,assigned,in_progress,completed,cancelled',
     ]);
 
-    $balance =
-        ($request->amount ?? 0)
-        -
-        ($order->paid_amount ?? 0);
-
-    $paymentStatus = 'unpaid';
-
-    if (
-        ($order->paid_amount ?? 0)
-        > 0
-    ) {
-        $paymentStatus = 'partial';
-    }
-
-    if (
-        ($order->paid_amount ?? 0)
-        >= ($request->amount ?? 0)
-    ) {
-        $paymentStatus = 'paid';
-    }
-
-    $order->update([
-
+    $data = [
         'nurse_id' => $request->nurse_id,
-
         'order_date' => $request->order_date,
-
         'order_text' => $request->order_text,
+        // keep the current status when none is chosen
+        'status' => $request->status ?: $order->status,
+    ];
 
-        'amount' => $request->amount,
+    // payment fields only change when the doctor sets an amount
+    if ($request->filled('amount')) {
+        $amount = (float) $request->amount;
+        $paid = (float) ($order->paid_amount ?? 0);
 
-        'balance' => $balance,
+        $data['amount'] = $amount;
+        $data['balance'] = max(0, $amount - $paid);
+        $data['payment_status'] = $amount <= 0
+            ? $order->payment_status
+            : ($paid >= $amount ? 'paid' : ($paid > 0 ? 'partial' : 'unpaid'));
+    }
 
-        'payment_status' => $paymentStatus,
+    $order->update($data);
 
-        'status' => $request->status,
-    ]);
+    $patientId = optional($order->encounter)->patient_id;
 
-  return redirect()
-    ->route(
-        'doctor.orders.index'
-    )
-    ->with(
-        'success',
-        'Order Updated Successfully'
-    );
+    return ($patientId
+            ? redirect()->route('doctor.history', $patientId)
+            : redirect()->route('doctor.orders.index'))
+        ->with('success', 'Order updated successfully.');
 }
 
 public function destroyOrder(OrderSheet $order)

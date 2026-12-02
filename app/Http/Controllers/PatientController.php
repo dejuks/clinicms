@@ -193,7 +193,7 @@ class PatientController extends Controller
             NotificationHelper::sendToRole(
                 'nurse',
                 'New Patient',
-                'New Patient ' . $patient->first_name . ' ' . $patient->last_name,
+                'New Patient ' . trim($patient->first_name . ' ' . $patient->middle_name . ' ' . $patient->last_name) . ' (' . $patient->patient_code . ')',
                 route('nurse.assessment.create', $patient->id)
             );
             PatientActivation::create([
@@ -356,7 +356,7 @@ class PatientController extends Controller
         NotificationHelper::sendToRole(
             'nurse',
             'Patient Activated',
-            'Returning patient ' . $patient->first_name . ' ' . $patient->last_name,
+            'Returning patient ' . trim($patient->first_name . ' ' . $patient->middle_name . ' ' . $patient->last_name) . ' (' . $patient->patient_code . ')',
             route('nurse.assessment.create', $patient->id)
         );
 
@@ -493,7 +493,7 @@ class PatientController extends Controller
         NotificationHelper::sendToRole(
             'nurse',
             'Patient Reactivated',
-            'Returning patient ' . $patient->first_name . ' ' . $patient->last_name,
+            'Returning patient ' . trim($patient->first_name . ' ' . $patient->middle_name . ' ' . $patient->last_name) . ' (' . $patient->patient_code . ')',
             route('nurse.assessment.create', $patient->id)
         );
 

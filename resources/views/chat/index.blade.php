@@ -146,7 +146,7 @@
                         @if($c->patients->isNotEmpty())
                             <div>
                                 @foreach($c->patients->take(4) as $p)
-                                    <span class="chat-chip"><i class="fa fa-user"></i> {{ $p->first_name }} {{ $p->last_name }}</span>
+                                    <span class="chat-chip"><i class="fa fa-user"></i> {{ $p->first_name }} {{ $p->middle_name }} {{ $p->last_name }}</span>
                                 @endforeach
                                 @if($c->patients->count() > 4)
                                     <span class="chat-chip">+{{ $c->patients->count() - 4 }}</span>

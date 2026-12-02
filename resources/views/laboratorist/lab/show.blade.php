@@ -32,6 +32,7 @@ $labRequest->id
 
                     </h4>
 
+                    <p class="mb-0 mt-1"><strong>{{ $labRequest->patient->first_name }} {{ $labRequest->patient->middle_name }} {{ $labRequest->patient->last_name }}</strong> &middot; Age: {{ $labRequest->patient->age ?? '-' }} &middot; Sex: {{ $labRequest->patient->gender ?? '-' }} &middot; {{ $labRequest->patient->patient_code }}</p>
                     <p class="text-muted small mb-0 mt-1">Enter and review test results below</p>
 
                     <a href="{{ route('chat.index', array_filter(['new' => 1, 'patients' => [$labRequest->patient_id], 'lab_request' => $labRequest->id, 'users' => $labRequest->doctor_id ? [$labRequest->doctor_id] : null])) }}"

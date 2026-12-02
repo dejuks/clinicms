@@ -5,7 +5,7 @@
         <div class="d-flex justify-content-between mb-3">
             <div>
                 <h4>🩺 Patient History</h4>
-                <small>{{ $patient->first_name }} {{ $patient->last_name }}</small>
+                <small>{{ $patient->first_name }} {{ $patient->middle_name }} {{ $patient->last_name }}</small>
             </div>
 
             <a href="{{ route('nurse.assessment.create', $patient->id) }}"
@@ -45,7 +45,9 @@
                             <td>
                                 🌡 {{ $r->temperature }} |
                                 ❤️ {{ $r->blood_pressure }} |
-                                💓 {{ $r->pulse }}
+                                💓 {{ $r->pulse }} |
+                                RR {{ $r->respiratory_rate ?: '-' }} |
+                                SpO2 {{ $r->oxygen_saturation ?: '-' }}
                             </td>
 
                             <td>

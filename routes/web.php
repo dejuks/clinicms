@@ -67,6 +67,11 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount'])
         ->name('notifications.unread');
 
+    // DOCTOR: today's visit is created automatically (history / diagnosis / order / lab / medication)
+    Route::get('/doctor/patients/{patient}/today/{action}', [DoctorController::class, 'todayVisit'])
+        ->whereIn('action', ['history', 'diagnosis', 'order', 'lab', 'medication'])
+        ->name('doctor.today.visit');
+
     // CHAT: doctor / nurse / laboratory (direct + group, linked to patients, file sharing)
     Route::prefix('chat')->name('chat.')->group(function () {
         Route::get('/', [ChatController::class, 'index'])->name('index');

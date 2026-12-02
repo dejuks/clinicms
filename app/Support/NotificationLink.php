@@ -39,6 +39,60 @@ class NotificationLink
         return $detail ?? $stored;
     }
 
+    /**
+     * Text to show: the message plus the patient's name and card number,
+     * so "Lab Request #39" becomes "... - Patient: Mignot Dejane Tafara (PT-1796228463)".
+     */
+    public static function text(Notification $n): string
+    {
+        $msg = (string) $n->message;
+        $patient = self::patientFor($n);
+
+        if (! $patient) {
+            return $msg;
+        }
+
+        $name = trim($patient->first_name . ' ' . $patient->middle_name . ' ' . $patient->last_name);
+
+        if (stripos($msg, (string) $patient->patient_code) !== false) {
+            return $msg;
+        }
+
+        return $msg . ' - Patient: ' . $name . ' (' . $patient->patient_code . ')';
+    }
+
+    /** the patient a notification is about (or null) */
+    public static function patientFor(Notification $n): ?Patient
+    {
+        $title = strtolower(trim((string) $n->title));
+        $msg = (string) $n->message;
+        $at = Carbon::parse($n->created_at);
+        $id = preg_match('/#\s*(\d+)/', $msg, $m) ? (int) $m[1] : null;
+
+        switch ($title) {
+            case 'lab results':
+            case 'new lab request':
+            case 'payment request received':
+                $lab = $id ? LabRequest::with('patient')->find($id)
+                    : self::closest(LabRequest::with('patient'), $title === 'payment request received' ? 'paid_at' : 'created_at', $at);
+                return $lab?->patient;
+
+            case 'new medication request':
+            case 'payment received':
+            case 'medication dispensed':
+                $med = $id ? MedicationRequest::with('patient')->find($id)
+                    : self::closest(MedicationRequest::with('patient'), $title === 'payment received' ? 'paid_at' : 'created_at', $at);
+                return $med?->patient;
+
+            case 'new patient':
+            case 'patient activated':
+            case 'patient reactivated':
+                return self::patientFromMessage($msg, $at, $title !== 'new patient');
+        }
+
+        return null;
+    }
+
     private static function detailFor(Notification $n): ?string
     {
         $role = getRoleName();
@@ -97,19 +151,31 @@ class NotificationLink
         return null;
     }
 
-    /** "New Patient Iman Muhammed" / "Returning patient Iman Muhammed" -> patient */
+    /** "New Patient Iman Ahmed Muhammed (PT-...)" / "Returning patient Iman Muhammed" -> patient */
     private static function patientFromMessage(string $msg, Carbon $at, bool $returning): ?Patient
     {
+        if (preg_match('/\((PT-[^)]+)\)/', $msg, $m)) {
+            return Patient::where('patient_code', $m[1])->first();
+        }
+
         $name = trim(preg_replace('/^(new patient|returning patient)\s*/i', '', $msg));
-        $parts = preg_split('/\s+/', $name, 2);
+        $parts = preg_split('/\s+/', $name);
 
         if (count($parts) < 2) {
             return null;
         }
 
-        [$first, $last] = $parts;
+        $query = Patient::where('first_name', $parts[0]);
 
-        $query = Patient::where('first_name', $first)->where('last_name', $last);
+        if (count($parts) >= 3) {
+            // first + father + grandfather, or first + "two-word last name"
+            $query->where(function ($q) use ($parts) {
+                $q->where(fn ($x) => $x->where('middle_name', $parts[1])->where('last_name', implode(' ', array_slice($parts, 2))))
+                    ->orWhere('last_name', implode(' ', array_slice($parts, 1)));
+            });
+        } else {
+            $query->where('last_name', $parts[1]);
+        }
 
         if ($returning) {
             // the patient whose visit was opened at that moment

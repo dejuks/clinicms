@@ -80,7 +80,7 @@ class DiagnosisController extends Controller
 {
     $request->validate([
         'diagnosis' => 'required',
-        'treatment' => 'required',
+        'treatment' => 'nullable',
     ]);
 
     $diagnosis->update([

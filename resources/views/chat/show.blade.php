@@ -61,7 +61,7 @@
                                 <select name="patient_id" class="form-control form-select form-control-sm mb-2" style="max-width: 360px;">
                                     <option value="">About: all patients in this chat</option>
                                     @foreach($conversation->patients as $p)
-                                        <option value="{{ $p->id }}">About: {{ $p->first_name }} {{ $p->last_name }} ({{ $p->patient_code }})</option>
+                                        <option value="{{ $p->id }}">About: {{ $p->first_name }} {{ $p->middle_name }} {{ $p->last_name }} ({{ $p->patient_code }})</option>
                                     @endforeach
                                 </select>
                             @endif

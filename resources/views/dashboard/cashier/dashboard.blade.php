@@ -213,7 +213,7 @@
 
                                     <td>
                                         {{ $inv->patient->first_name ?? '' }}
-                                        {{ $inv->patient->last_name ?? '' }}
+                                        {{ $inv->patient->middle_name ?? '' }} {{ $inv->patient->last_name ?? '' }}
                                     </td>
 
                                     <td>
@@ -283,7 +283,7 @@
 
                                 <tr>
                                     <td>
-                                        {{ $patient->first_name }} {{ $patient->last_name }}
+                                        {{ $patient->first_name }} {{ $patient->middle_name }} {{ $patient->last_name }}
                                     </td>
 
                                     <td>{{ $patient->patient_code ?? '-' }}</td>

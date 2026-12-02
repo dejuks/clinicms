@@ -87,7 +87,7 @@
                             <p class="mb-1">
                                 <strong>Name:</strong>
                                 {{ $invoice->patient->first_name ?? '' }}
-                                {{ $invoice->patient->last_name ?? '' }}
+                                {{ $invoice->patient->middle_name ?? '' }} {{ $invoice->patient->last_name ?? '' }}
                             </p>
 
                             <p class="mb-0">

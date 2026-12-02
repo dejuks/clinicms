@@ -8,7 +8,7 @@
             <div>
                 <h4 class="mb-0">🩺 Nurse Assessment</h4>
                 <small class="text-muted">
-                    Patient: {{ $patient->first_name }} {{ $patient->last_name }}
+                    Patient: {{ $patient->first_name }} {{ $patient->middle_name }} {{ $patient->last_name }}
                 </small>
             </div>
 

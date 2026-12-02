@@ -60,7 +60,7 @@ Patient Name
 
 {{ $labRequest->patient->first_name ?? '' }}
 
-{{ $labRequest->patient->last_name ?? '' }}
+{{ $labRequest->patient->middle_name ?? '' }} {{ $labRequest->patient->last_name ?? '' }}
 
 </div>
 

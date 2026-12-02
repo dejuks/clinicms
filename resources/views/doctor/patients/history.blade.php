@@ -50,10 +50,21 @@
 
                         <div class="d-flex gap-2">
 
-                            <a href="{{ route('doctor.encounter.create', $patient->id) }}" class="btn btn-light">
-
-                                ➕ New Encounter
-
+                            {{-- Today's visit: no need to create an "encounter" first --}}
+                            <a href="{{ route('doctor.today.visit', [$patient->id, 'history']) }}" class="btn btn-light btn-sm">
+                                <i class="fa fa-file-text-o"></i> History
+                            </a>
+                            <a href="{{ route('doctor.today.visit', [$patient->id, 'diagnosis']) }}" class="btn btn-light btn-sm">
+                                <i class="fa fa-stethoscope"></i> Diagnosis
+                            </a>
+                            <a href="{{ route('doctor.today.visit', [$patient->id, 'order']) }}" class="btn btn-light btn-sm">
+                                <i class="fa fa-clipboard"></i> Order
+                            </a>
+                            <a href="{{ route('doctor.today.visit', [$patient->id, 'lab']) }}" class="btn btn-light btn-sm">
+                                <i class="fa fa-flask"></i> Lab request
+                            </a>
+                            <a href="{{ route('doctor.today.visit', [$patient->id, 'medication']) }}" class="btn btn-light btn-sm">
+                                <i class="fa fa-medkit"></i> Medication
                             </a>
 
                         </div>
@@ -142,6 +153,8 @@
                                     <th>Temperature</th>
                                     <th>BP</th>
                                     <th>Pulse</th>
+                                    <th>RR</th>
+                                    <th>SpO2</th>
                                     <th>Symptoms</th>
                                     <th width="120">Action</th>
                                 </tr>
@@ -160,6 +173,10 @@
                                         <td>{{ $record->blood_pressure }}</td>
 
                                         <td>{{ $record->pulse }}</td>
+
+                                        <td>{{ $record->respiratory_rate }}</td>
+
+                                        <td>{{ $record->oxygen_saturation }}{{ $record->oxygen_saturation && ! str_contains($record->oxygen_saturation, '%') ? '%' : '' }}</td>
 
                                         <td>{{ $record->symptoms }}</td>
 
@@ -285,7 +302,7 @@
 
                                     <tr>
 
-                                        <td colspan="6" class="text-center text-muted">
+                                        <td colspan="8" class="text-center text-muted">
                                             No Patient Records Found
                                         </td>
 
@@ -310,300 +327,84 @@
                 <div class="card shadow border-0 rounded-4">
 
                     <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
-
                         <h5 class="mb-0">
-                            <i class="bi bi-clipboard2-pulse"></i>
-                            Physical Examination
+                            <i class="fa fa-stethoscope"></i>
+                            History &amp; Physical Examination
                         </h5>
+                        <a href="{{ route('doctor.today.visit', [$patient->id, 'history']) }}" class="btn btn-light btn-sm">
+                            <i class="fa fa-plus"></i> Write history (today)
+                        </a>
+                    </div>
+
+                    <div class="card-body">
+
                         @if ($errors->any())
-                            <div class="alert alert-danger alert-dismissible fade show">
-                                <strong>Please fix the following errors:</strong>
-
-                                <ul class="mb-0 mt-2">
-                                    @foreach ($errors->all() as $error)
-                                        <li>{{ $error }}</li>
-                                    @endforeach
-                                </ul>
-
-                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            <div class="alert alert-danger">
+                                @foreach ($errors->all() as $error)
+                                    <div>{{ $error }}</div>
+                                @endforeach
                             </div>
                         @endif
-                    </div>
 
-                    <div class="card-body table-responsive">
+                        @php
+                            $historyFields = [
+                                'history_notes' => 'History notes',
+                                'allergies' => 'Allergies',
+                                'general_appearance' => 'General appearance',
+                                'lymphoglandular_system' => 'Lymphoglandular',
+                                'respiratory_system' => 'Respiratory',
+                                'cardiovascular_system' => 'Cardiovascular',
+                                'abdomen_pelvis' => 'Abdomen / pelvis',
+                                'genitourinary_system' => 'Genitourinary',
+                                'musculoskeletal_system' => 'Musculoskeletal',
+                                'integumentary_system' => 'Integumentary (skin)',
+                                'nervous_system' => 'Nervous system',
+                                'plan' => 'Plan',
+                            ];
+                        @endphp
 
-                        <table class="table table-hover align-middle">
+                        @forelse($records as $encounter)
+                            <div class="border rounded-3 p-3 mb-3">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <strong>
+                                        Visit {{ \Carbon\Carbon::parse($encounter->visit_date)->format('d M Y') }}
+                                        @if($encounter->chief_complaint && $encounter->chief_complaint !== 'Encounter start')
+                                            <small class="text-muted">- {{ \Illuminate\Support\Str::limit($encounter->chief_complaint, 80) }}</small>
+                                        @endif
+                                    </strong>
 
-                            <thead class="table-light">
+                                    <a href="{{ route('doctor.history.create', $encounter->id) }}"
+                                       class="btn btn-sm {{ $encounter->history ? 'btn-warning' : 'btn-primary' }}">
+                                        <i class="fa {{ $encounter->history ? 'fa-edit' : 'fa-plus' }}"></i>
+                                        {{ $encounter->history ? 'Edit history' : 'Write history' }}
+                                    </a>
+                                </div>
 
-                                <tr>
-
-                                    <th>Date</th>
-                                    <th>General</th>
-                                    <th>Cardiovascular</th>
-                                    <th>Respiratory</th>
-                                    <th>Allergies</th>
-                                    <th width="120">Action</th>
-
-                                </tr>
-
-                            </thead>
-
-                            <tbody>
-
-                                @forelse($records as $encounter)
-                                    <tr>
-
-                                        <td>
-
-                                            {{ \Carbon\Carbon::parse($encounter->visit_date)->format('d M Y') }}
-
-                                        </td>
-
-                                        <td>
-
-                                            {{ optional($encounter->history)->history_notes }}
-
-                                        </td>
-
-                                        <td>
-
-                                            {{ optional($encounter->history)->cardiovascular_system }}
-
-                                        </td>
-
-                                        <td>
-
-                                            {{ optional($encounter->history)->respiratory_system }}
-
-                                        </td>
-
-                                        <td>
-
-                                            {{ optional($encounter->history)->allergies }}
-
-                                        </td>
-
-                                        <td>
-
-                                            @if ($encounter->history)
-                                                <button class="btn btn-primary btn-sm" data-bs-toggle="modal"
-                                                    data-bs-target="#editHistory{{ $encounter->history->id }}">
-
-                                                    <i class="bi bi-pencil-square"></i>
-                                                    Edit
-
-                                                </button>
+                                @if($encounter->history)
+                                    <div class="row">
+                                        @foreach($historyFields as $field => $label)
+                                            @if(filled($encounter->history->$field))
+                                                <div class="col-md-6 mb-2">
+                                                    <div class="small text-muted">{{ $label }}</div>
+                                                    <div>{!! nl2br(e($encounter->history->$field)) !!}</div>
+                                                </div>
                                             @endif
-
-                                        </td>
-
-                                    </tr>
-
-                                    @if ($encounter->history)
-                                        <div class="modal fade" id="editHistory{{ $encounter->history->id }}"
-                                            tabindex="-1">
-
-                                            <div class="modal-dialog modal-xl modal-dialog-scrollable">
-
-                                                <form method="POST"
-                                                    action="{{ route('doctor.history.update', $encounter->history->id) }}">
-
-                                                    @csrf
-                                                    @method('PUT')
-
-                                                    <div class="modal-content">
-
-                                                        <div class="modal-header bg-primary text-white">
-
-                                                            <h5 class="modal-title">
-
-                                                                Edit Physical Examination
-
-                                                            </h5>
-
-                                                            <button type="button" class="btn-close btn-close-white"
-                                                                data-bs-dismiss="modal"></button>
-
-                                                        </div>
-
-                                                        <div class="modal-body">
-
-                                                            <div class="row">
-
-                                                                <div class="col-md-6 mb-3">
-
-                                                                    <label class="form-label">
-
-                                                                        General Examination
-
-                                                                    </label>
-
-                                                                    <textarea name="history_notes" class="form-control" rows="3">{{ $encounter->history->history_notes }}</textarea>
-
-                                                                </div>
-
-                                                                <div class="col-md-6 mb-3">
-
-                                                                    <label class="form-label">
-
-                                                                        Cardiovascular System
-
-                                                                    </label>
-
-                                                                    <textarea name="cardiovascular_system" class="form-control" rows="3">{{ $encounter->history->cardiovascular_system }}</textarea>
-
-                                                                </div>
-
-                                                                <div class="col-md-6 mb-3">
-
-                                                                    <label class="form-label">
-
-                                                                        Respiratory System
-
-                                                                    </label>
-
-                                                                    <textarea name="respiratory_system" class="form-control" rows="3">{{ $encounter->history->respiratory_system }}</textarea>
-
-                                                                </div>
-
-                                                                <div class="col-md-6 mb-3">
-
-                                                                    <label class="form-label">
-
-                                                                        Allergies
-
-                                                                    </label>
-
-                                                                    <textarea name="allergies" class="form-control" rows="3">{{ $encounter->history->allergies }}</textarea>
-
-                                                                </div>
-
-                                                                <div class="col-md-6 mb-3">
-
-                                                                    <label class="form-label">
-
-                                                                        Gastrointestinal System
-
-                                                                    </label>
-
-                                                                    <textarea name="gastrointestinal_system" class="form-control" rows="3">{{ $encounter->history->gastrointestinal_system }}</textarea>
-
-                                                                </div>
-
-                                                                <div class="col-md-6 mb-3">
-
-                                                                    <label class="form-label">
-
-                                                                        Nervous System
-
-                                                                    </label>
-
-                                                                    <textarea name="nervous_system" class="form-control" rows="3">{{ $encounter->history->nervous_system }}</textarea>
-
-                                                                </div>
-
-                                                                <div class="col-md-6 mb-3">
-
-                                                                    <label class="form-label">
-
-                                                                        Musculoskeletal System
-
-                                                                    </label>
-
-                                                                    <textarea name="musculoskeletal_system" class="form-control" rows="3">{{ $encounter->history->musculoskeletal_system }}</textarea>
-
-                                                                </div>
-
-                                                                <div class="col-md-6 mb-3">
-
-                                                                    <label class="form-label">
-
-                                                                        Genitourinary System
-
-                                                                    </label>
-
-                                                                    <textarea name="genitourinary_system" class="form-control" rows="3">{{ $encounter->history->genitourinary_system }}</textarea>
-
-                                                                </div>
-
-                                                                <div class="col-md-12 mb-3">
-
-                                                                    <label class="form-label">
-
-                                                                        Assessment
-
-                                                                    </label>
-
-                                                                    <textarea name="assessment" class="form-control" rows="4">{{ $encounter->history->assessment }}</textarea>
-
-                                                                </div>
-
-                                                                <div class="col-md-12 mb-3">
-
-                                                                    <label class="form-label">
-
-                                                                        Plan
-
-                                                                    </label>
-
-                                                                    <textarea name="plan" class="form-control" rows="4">{{ $encounter->history->plan }}</textarea>
-
-                                                                </div>
-
-                                                            </div>
-
-                                                        </div>
-
-                                                        <div class="modal-footer">
-
-                                                            <button type="button" class="btn btn-secondary"
-                                                                data-bs-dismiss="modal">
-
-                                                                Cancel
-
-                                                            </button>
-
-                                                            <button class="btn btn-primary">
-
-                                                                <i class="bi bi-check-circle"></i>
-
-                                                                Update Examination
-
-                                                            </button>
-
-                                                        </div>
-
-                                                    </div>
-
-                                                </form>
-
-                                            </div>
-
-                                        </div>
-                                    @endif
-
-                                @empty
-
-                                    <tr>
-
-                                        <td colspan="6" class="text-center text-muted">
-
-                                            No examination records found.
-
-                                        </td>
-
-                                    </tr>
-                                @endforelse
-
-                            </tbody>
-
-                        </table>
-
+                                        @endforeach
+                                    </div>
+                                    <small class="text-muted">
+                                        Last saved {{ $encounter->history->updated_at?->timezone('Africa/Addis_Ababa')->format('d M Y H:i') }}
+                                    </small>
+                                @else
+                                    <div class="text-muted small">No history written for this visit yet.</div>
+                                @endif
+                            </div>
+                        @empty
+                            <div class="text-center text-muted py-4">
+                                No visits yet. Use <strong>Write history (today)</strong> above.
+                            </div>
+                        @endforelse
                     </div>
-
                 </div>
-
             </div>
 
 
@@ -1506,6 +1307,12 @@
             {{-- DIAGNOSIS TAB --}}
 
             <div class="tab-pane fade" id="diagnosis">
+
+                <div class="text-end mb-3">
+                    <a href="{{ route('doctor.today.visit', [$patient->id, 'diagnosis']) }}" class="btn btn-primary btn-sm">
+                        <i class="fa fa-plus"></i> Add diagnosis (today) - no history needed
+                    </a>
+                </div>
 
                 @foreach ($records as $record)
                     <div class="card shadow border-0 mb-3">

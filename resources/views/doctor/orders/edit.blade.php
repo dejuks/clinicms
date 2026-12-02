@@ -97,11 +97,11 @@
                             name="status"
                             class="form-control">
 
-                            <option value="pending">Pending</option>
-                            <option value="assigned">Assigned</option>
-                            <option value="in_progress">In Progress</option>
-                            <option value="completed">Completed</option>
-                            <option value="cancelled">Cancelled</option>
+                            <option value="pending" @selected($order->status === 'pending')>Pending</option>
+                            <option value="assigned" @selected($order->status === 'assigned')>Assigned</option>
+                            <option value="in_progress" @selected($order->status === 'in_progress')>In Progress</option>
+                            <option value="completed" @selected($order->status === 'completed')>Completed</option>
+                            <option value="cancelled" @selected($order->status === 'cancelled')>Cancelled</option>
 
                         </select>
 
