@@ -170,6 +170,21 @@
 
                                 }
 
+                                // A patient who arrived today (new, activated or REACTIVATED) is
+                                // "Waiting Diagnosis" until the doctor diagnoses THIS visit:
+                                // a diagnosis / symptoms from an earlier visit do not count.
+                                if ($patient->arrived_at) {
+                                    $arrived = \Carbon\Carbon::parse($patient->arrived_at);
+
+                                    if ($latestDiagnosis && $latestDiagnosis->created_at->lt($arrived)) {
+                                        $latestDiagnosis = null;
+                                    }
+
+                                    if ($latestRecord && $latestRecord->created_at->lt($arrived)) {
+                                        $latestRecord = null;
+                                    }
+                                }
+
                             @endphp
 
 

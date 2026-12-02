@@ -110,6 +110,26 @@ class Patient extends Model
             ->orderByDesc('patients.created_at');
     }
 
+    /**
+     * Front-desk list: patients opened today first, the most recent one on top
+     * (a patient who was just reactivated jumps to the top), then everybody else
+     * by registration date.
+     */
+    public function scopeDeskOrder($query)
+    {
+        return $query
+            ->leftJoin('patient_activations as qa', function ($join) {
+                $join->on('patients.id', '=', 'qa.patient_id')
+                    ->where('qa.is_current', true)
+                    ->where('qa.created_at', '>=', today());
+            })
+            ->select('patients.*', 'qa.queue_number as today_queue_number', 'qa.created_at as arrived_at', 'qa.status as visit_status')
+            ->orderByRaw('CASE WHEN qa.id IS NULL THEN 1 ELSE 0 END')
+            ->orderByDesc('qa.created_at')
+            ->orderByDesc('qa.id')
+            ->orderByDesc('patients.created_at');
+    }
+
     public function activations()
     {
         return $this->hasMany(PatientActivation::class);

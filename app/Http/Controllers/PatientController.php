@@ -45,7 +45,7 @@ class PatientController extends Controller
 
             })
 
-            ->latest()
+            ->deskOrder()
             ->paginate(10)
             ->withQueryString();
 
