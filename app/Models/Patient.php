@@ -93,9 +93,13 @@ class Patient extends Model
      * @param  array  $waitingStatuses   activation statuses that still need this desk
      * @param  bool   $untilDiagnosed    doctor queue: a visit stays "waiting" only until
      *                                   a diagnosis is written after the patient arrived
+     * @param  bool   $newestFirst       true  = the patient activated / reactivated last is on top
+     *                                   false = first come, first served (oldest arrival on top)
      */
-    public function scopeQueueOrder($query, array $waitingStatuses, bool $untilDiagnosed = false)
+    public function scopeQueueOrder($query, array $waitingStatuses, bool $untilDiagnosed = false, bool $newestFirst = false)
     {
+        $dir = $newestFirst ? 'DESC' : 'ASC';
+
         $in = implode(',', array_map(fn ($s) => \DB::getPdo()->quote($s), $waitingStatuses));
 
         $waiting = "qa.id IS NOT NULL AND qa.status IN ($in)";
@@ -117,8 +121,8 @@ class Patient extends Model
             ->select('patients.*', 'qa.queue_number as today_queue_number', 'qa.created_at as arrived_at', 'qa.status as visit_status')
             ->selectRaw("CASE WHEN $waiting THEN 1 ELSE 0 END AS is_waiting")
             ->orderByRaw("CASE WHEN qa.id IS NULL THEN 2 WHEN $waiting THEN 0 ELSE 1 END")
-            ->orderByRaw("CASE WHEN $waiting THEN qa.created_at END ASC")
-            ->orderByRaw("CASE WHEN $waiting THEN qa.id END ASC")
+            ->orderByRaw("CASE WHEN $waiting THEN qa.created_at END $dir")
+            ->orderByRaw("CASE WHEN $waiting THEN qa.id END $dir")
             ->orderByDesc('qa.created_at')
             ->orderByDesc('patients.created_at');
     }
