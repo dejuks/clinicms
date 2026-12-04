@@ -10,14 +10,28 @@
         $initials = strtoupper(mb_substr((string) $p->first_name, 0, 1) . mb_substr((string) ($p->middle_name ?: $p->last_name), 0, 1));
         $state = $done >= $total && $total > 0 ? 'done' : ($done > 0 ? 'partial' : 'waiting');
 
-        // "WBC,10.68 LYM#4.58 GRAN#4.70 ..." -> separate value tags, so a long panel is easy to read
-        $tokens = function ($text) {
-            $text = trim((string) $text);
-            $parts = preg_split('/\s+/', $text);
-            $looksLikePanel = count($parts) >= 4 && strlen($text) > 35
-                && collect($parts)->filter(fn ($t) => preg_match('/\d/', $t))->count() >= count($parts) * 0.6;
 
-            return $looksLikePanel ? array_map(fn ($t) => preg_replace('/,/', ' ', $t, 1), $parts) : null;
+        // "WBC,16.85 LYM#3.02 MCHC.41.4 RBC 3.83 HGB=10.8" -> [['WBC','16.85'], ['LYM#','3.02'], ...]
+        // Only for panels (2 or more name + value pairs); a single result like "Negative" stays as it is.
+        $pairs = function ($text) {
+            $tokens = preg_split('/[\s;]+/', trim((string) $text), -1, PREG_SPLIT_NO_EMPTY);
+            $out = [];
+            for ($i = 0; $i < count($tokens); $i++) {
+                $t = $tokens[$i];
+                if (preg_match('/^([A-Za-z][A-Za-z0-9#%\-\/]*?)\s*[,=:]\s*(\S+)$/', $t, $m)          // WBC,16.85  HGB=10.8
+                    || preg_match('/^([A-Za-z][A-Za-z#%\-\/]*?)\.?(\d[\d\.,]*\S*)$/', $t, $m)) {    // LYM#3.02  MCHC.41.4
+                    $out[] = [$m[1], $m[2]];
+                } elseif (preg_match('/^[A-Za-z][A-Za-z0-9#%\-\/]*$/', $t) && isset($tokens[$i + 2]) && in_array($tokens[$i + 1], ['=', ':', ','], true)) {
+                    $out[] = [$t, $tokens[$i + 2]];                                                     // HGB = 10.8
+                    $i += 2;
+                } elseif (preg_match('/^[A-Za-z][A-Za-z0-9#%\-\/]*[,=:]?$/', $t) && isset($tokens[$i + 1]) && preg_match('/^[\d<>]/', $tokens[$i + 1])) {
+                    $out[] = [rtrim($t, ',=:'), $tokens[$i + 1]];                                       // RBC 3.83
+                    $i++;
+                } else {
+                    return null;                                                                         // free text: keep as typed
+                }
+            }
+            return count($out) >= 2 ? $out : null;
         };
 
         $palette = ['#2563eb', '#7c3aed', '#0891b2', '#16a34a', '#d97706', '#db2777', '#4f46e5', '#0d9488'];
@@ -51,11 +65,20 @@
         .lr-test-name { font-weight: 700; font-size: 16px; color: #111827; }
         .lr-cat { font-size: 11.5px; font-weight: 600; border-radius: 10px; padding: 2px 9px; margin-left: 8px; }
         .lr-result { font-size: 16px; font-weight: 600; color: #111827; white-space: pre-line; margin-top: 6px; }
-        .lr-tag { display: inline-block; background: #f3f6fb; border: 1px solid #e3e9f2; border-radius: 8px; padding: 4px 9px; margin: 6px 6px 0 0; font-size: 13.5px; font-weight: 600; color: #1f2937; font-variant-numeric: tabular-nums; }
-        .lr-tag b { color: #6b7280; font-weight: 600; margin-right: 4px; }
         .lr-extra { font-size: 12.5px; color: #6b7280; margin-top: 8px; }
         .lr-extra span { margin-right: 16px; }
         .lr-pending { display: inline-flex; align-items: center; gap: 6px; color: #b45309; background: #fef3c7; border-radius: 14px; padding: 3px 12px; font-size: 13px; font-weight: 600; margin-top: 6px; }
+        .lr-table-wrap { background: #fff; border: 1px solid #edf0f5; border-radius: 14px; overflow: hidden; box-shadow: 0 1px 3px rgba(16,24,40,.05); }
+        .lr-table thead th { background: #f6f8fc; color: #374151; font-size: 14px; font-weight: 600; border-bottom: 1px solid #e6eaf2 !important; border-top: 0 !important; padding: 12px 14px; white-space: nowrap; }
+        .lr-table td { padding: 12px 14px; vertical-align: top; border-top: 1px solid #f0f2f7; color: #212529; font-size: 14px; font-weight: 400; }
+        .lr-table tbody tr:nth-child(even) td { background: #fbfcfe; }
+        .lr-table tbody tr:hover td { background: #f3f7ff; }
+        .lr-table .lr-num { color: #6c757d; font-weight: 400; }
+        .lr-table .lr-test-name { font-size: 14px; font-weight: 400; color: #212529; }
+        .lr-table .lr-result { white-space: pre-line; font-size: 14px; font-weight: 400; color: #212529; }
+        .lr-table .lr-cat { margin-left: 0; }
+        .lr-table .lr-pending { margin-top: 0; }
+        .lr-row-pending td { background: #fffcf3 !important; }
         .lr-note { background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 12px 16px; color: #374151; margin-top: 14px; }
         @media print {
             .sidebar, .header, .no-print { display: none !important; }
@@ -63,7 +86,8 @@
             body { background: #fff !important; }
             .lr-hero { background: #fff !important; color: #000 !important; border: 1px solid #999; }
             .lr-hero .lr-chip, .lr-avatar { color: #000 !important; background: #fff !important; border: 1px solid #999; }
-            .lr-test, .lr-meta .lr-card { box-shadow: none; break-inside: avoid; }
+            .lr-meta .lr-card, .lr-table-wrap { box-shadow: none; }
+            .lr-table tr { break-inside: avoid; }
         }
     </style>
 
@@ -158,57 +182,57 @@
             <span class="count">{{ $total }} {{ \Illuminate\Support\Str::plural('test', $total) }}</span>
         </div>
 
-        <div class="row">
-            @foreach($labRequest->items as $item)
-                @php
-                    $result = $item->laboratoryResult;
-                    $cat = optional(optional($item->labTest)->category)->name;
-                    $color = $catColor($cat);
-                    $tags = $result ? $tokens($result->result) : null;
-                @endphp
-                <div class="{{ $tags ? 'col-12' : 'col-lg-6' }}">
-                    <div class="lr-test {{ $result ? '' : 'pending' }}" style="{{ $result ? 'border-left-color: ' . $color . ';' : '' }}">
-                        <div class="d-flex justify-content-between align-items-start">
-                            <div>
-                                <span class="lr-test-name">{{ optional($item->labTest)->name }}</span>
-                                @if($cat)
-                                    <span class="lr-cat" style="background: {{ $color }}1a; color: {{ $color }};">{{ $cat }}</span>
-                                @endif
-                            </div>
-                            <span class="text-muted" style="font-size: 12px;">#{{ $loop->iteration }}</span>
-                        </div>
-
-                        @if($result)
-                            @if($tags)
-                                <div>
-                                    @foreach($tags as $t)
-                                        @php
-                                            [$k, $v] = array_pad(preg_split('/\s+/', $t, 2), 2, '');
-                                            // "LYM#3.02", "GRAN%61.5", "MCHC.41.4" -> name + value
-                                            if ($v === '' && preg_match('/^([A-Za-z][A-Za-z#%\-\/]*?)[\.:]?(\d[\d\.,]*\S*)$/', $k, $mm)) {
-                                                [$k, $v] = [$mm[1], $mm[2]];
-                                            }
-                                        @endphp
-                                        <span class="lr-tag">@if($v !== '')<b>{{ $k }}</b>{{ $v }}@else{{ $k }}@endif</span>
-                                    @endforeach
-                                </div>
-                            @else
-                                <div class="lr-result">{{ $result->result }}</div>
-                            @endif
-
-                            @if($result->unit || $result->reference_range || $result->remarks)
-                                <div class="lr-extra">
-                                    @if($result->unit)<span><i class="fa fa-balance-scale"></i> Unit: <strong>{{ $result->unit }}</strong></span>@endif
-                                    @if($result->reference_range)<span><i class="fa fa-arrows-h"></i> Range: <strong>{{ $result->reference_range }}</strong></span>@endif
-                                    @if($result->remarks)<span><i class="fa fa-comment-o"></i> {{ $result->remarks }}</span>@endif
-                                </div>
-                            @endif
-                        @else
-                            <span class="lr-pending"><i class="fa fa-hourglass-half"></i> Pending - not sent by the lab yet</span>
-                        @endif
-                    </div>
-                </div>
-            @endforeach
+        <div class="lr-table-wrap">
+            <div class="table-responsive">
+                <table class="table lr-table mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 48px;">#</th>
+                            <th style="width: 16%;">Test</th>
+                            <th style="width: 14%;">Category</th>
+                            <th>Result</th>
+                            <th style="width: 9%;">Unit</th>
+                            <th style="width: 13%;">Reference range</th>
+                            <th style="width: 14%;">Remarks</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($labRequest->items as $item)
+                            @php
+                                $result = $item->laboratoryResult;
+                                $cat = optional(optional($item->labTest)->category)->name;
+                                $color = $catColor($cat);
+                            @endphp
+                            <tr class="{{ $result ? '' : 'lr-row-pending' }}">
+                                <td class="lr-num" style="box-shadow: inset 4px 0 0 {{ $result ? $color : '#f59e0b' }};">{{ $loop->iteration }}</td>
+                                <td class="lr-test-name">{{ optional($item->labTest)->name }}</td>
+                                <td>
+                                    @if($cat)
+                                        <span class="lr-cat" style="background: {{ $color }}1a; color: {{ $color }};">{{ $cat }}</span>
+                                    @else
+                                        <span class="text-muted">-</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if($result)
+                                        @php $values = $pairs($result->result); @endphp
+                                        @if($values)
+                                            <div class="lr-result" style="white-space: normal;">@foreach($values as [$name, $value])<div>✔️ {{ $name }} = {{ $value }}</div>@endforeach</div>
+                                        @else
+                                            <span class="lr-result">{{ $result->result }}</span>
+                                        @endif
+                                    @else
+                                        <span class="lr-pending"><i class="fa fa-hourglass-half"></i> Pending</span>
+                                    @endif
+                                </td>
+                                <td>{{ $result?->unit ?: '-' }}</td>
+                                <td>{{ $result?->reference_range ?: '-' }}</td>
+                                <td class="text-muted">{{ $result?->remarks ?: '-' }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 </x-layout>
