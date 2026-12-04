@@ -27,6 +27,9 @@ class AuthController extends Controller
 
             $request->session()->regenerate();
 
+            // play the notification sound once on the first page after login (if unread notifications)
+            $request->session()->put('notif_login_sound', true);
+
             $user = auth()->user();
 
             // Load role relationship

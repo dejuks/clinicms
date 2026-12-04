@@ -162,6 +162,37 @@
         // NEW NOTIFICATION ALERT: pop-up + flashing tab title (checked every 10 seconds, no sound)
         // ---------------------------------------------------------------------------
         var lastId = {{ (int) (\App\Models\Notification::where('user_id', auth()->id())->max('id') ?? 0) }};
+
+        // ---------- notification sound (public/assets/sounds/notification.mp3) ----------
+        // plays: once right after login if there are unread notifications (only once, however many),
+        // and once for every batch of NEW notifications while the user is logged in.
+        var notifSound = new Audio(@json(asset('assets/sounds/notification.mp3')));
+        notifSound.preload = 'auto';
+        notifSound.volume = 1.0;
+        var soundPending = false;
+
+        function playNotifSound() {
+            try {
+                notifSound.pause();
+                notifSound.currentTime = 0;
+                var p = notifSound.play();
+                if (p && p.catch) {
+                    // the browser blocks sound until the user clicks the page once: play it at that first click
+                    p.catch(function () { soundPending = true; });
+                }
+            } catch (e) { soundPending = true; }
+        }
+        function playPendingSound() {
+            if (soundPending) { soundPending = false; playNotifSound(); }
+        }
+        ['click', 'keydown', 'touchstart'].forEach(function (ev) {
+            document.addEventListener(ev, playPendingSound, { passive: true });
+        });
+
+        @if(session()->pull('notif_login_sound', false) && ($unreadNotifications ?? 0) > 0)
+            // first page after login, with unread notifications: sound once
+            window.addEventListener('load', playNotifSound);
+        @endif
         // pop-up in the corner
         function showToast(n) {
             var box = document.getElementById('notif-toasts');
@@ -208,6 +239,7 @@
                         b.style.display = d.count ? '' : 'none';
                     }
                     if (d.new && d.new.length && d.latest_id > lastId) {
+                        playNotifSound(); // once per batch, however many arrived
                         d.new.slice().reverse().forEach(function (n) { showToast(n); });
                         flashTitle(d.count);
                     }
