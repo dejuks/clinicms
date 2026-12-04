@@ -8,16 +8,87 @@
 
                 <h4>🧪 Laboratory Results</h4>
 
-                <input
-                    type="text"
-                    id="searchInput"
-                    class="form-control w-25"
-                    placeholder="Search patient, test, date..."
-                >
+                <span class="badge bg-light text-dark border">{{ $requests->total() }} {{ \Illuminate\Support\Str::plural('result', $requests->total()) }}</span>
 
             </div>
 
             <div class="card-body">
+
+                {{-- FILTERS (server side: searches all results, not only this page) --}}
+                @php
+                    $periods = ['today' => 'Today', 'yesterday' => 'Yesterday', 'week' => 'This week', 'month' => 'This month'];
+                    $active = collect(request()->only(['search', 'period', 'from', 'to', 'status', 'test', 'gender']))->filter(fn ($v) => filled($v));
+                @endphp
+                <form method="GET" action="{{ route('doctor.lab.results') }}" class="mb-3 p-3 rounded-3" style="background: #f7f9fc; border: 1px solid #edf0f5;">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-lg-4 col-md-6 mb-2">
+                            <label class="small text-muted mb-1">Search</label>
+                            <input type="text" name="search" value="{{ request('search') }}" class="form-control"
+                                   placeholder="Name, phone, card no., request #, test">
+                        </div>
+                        <div class="col-lg-2 col-md-3 col-6 mb-2">
+                            <label class="small text-muted mb-1">From</label>
+                            <input type="date" name="from" value="{{ request('from') }}" class="form-control">
+                        </div>
+                        <div class="col-lg-2 col-md-3 col-6 mb-2">
+                            <label class="small text-muted mb-1">To</label>
+                            <input type="date" name="to" value="{{ request('to') }}" class="form-control">
+                        </div>
+                        <div class="col-lg-2 col-md-4 col-6 mb-2">
+                            <label class="small text-muted mb-1">Test</label>
+                            <select name="test" class="form-control form-select">
+                                <option value="">All tests</option>
+                                @foreach($tests as $t)
+                                    <option value="{{ $t->id }}" @selected(request('test') == $t->id)>{{ $t->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-lg-2 col-md-4 col-6 mb-2">
+                            <label class="small text-muted mb-1">Status</label>
+                            <select name="status" class="form-control form-select">
+                                <option value="">All</option>
+                                <option value="completed" @selected(request('status') === 'completed')>Completed</option>
+                                <option value="partial" @selected(request('status') === 'partial')>Partial (some results)</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-2 col-md-4 col-6 mb-2">
+                            <label class="small text-muted mb-1">Sex</label>
+                            <select name="gender" class="form-control form-select">
+                                <option value="">All</option>
+                                <option value="Male" @selected(request('gender') === 'Male')>Male</option>
+                                <option value="Female" @selected(request('gender') === 'Female')>Female</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-2 col-md-4 col-6 mb-2">
+                            <label class="small text-muted mb-1">Sort</label>
+                            <select name="sort" class="form-control form-select">
+                                <option value="newest" @selected(request('sort') !== 'oldest')>Newest first</option>
+                                <option value="oldest" @selected(request('sort') === 'oldest')>Oldest first</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-8 col-md-12 mb-2 d-flex flex-wrap align-items-end" style="gap: 6px;">
+                            @foreach($periods as $key => $label)
+                                <a href="{{ route('doctor.lab.results', array_merge(request()->except(['period', 'from', 'to', 'page']), ['period' => $key])) }}"
+                                   class="btn btn-sm {{ request('period') === $key ? 'btn-primary' : 'btn-outline-primary' }}">{{ $label }}</a>
+                            @endforeach
+                            <input type="hidden" name="period" value="{{ request('from') || request('to') ? '' : request('period') }}">
+                            <button class="btn btn-primary btn-sm ms-auto ml-auto"><i class="fa fa-search"></i> Search</button>
+                            <a href="{{ route('doctor.lab.results') }}" class="btn btn-secondary btn-sm">Reset</a>
+                        </div>
+                    </div>
+
+                    @if($active->isNotEmpty())
+                        <div class="small text-muted mt-1">
+                            Showing {{ $requests->total() }} {{ \Illuminate\Support\Str::plural('result', $requests->total()) }}
+                            @if(request('search')) &middot; search "<strong>{{ request('search') }}</strong>" @endif
+                            @if(request('period') && isset($periods[request('period')]) && ! request('from') && ! request('to')) &middot; {{ $periods[request('period')] }} @endif
+                            @if(request('from') || request('to')) &middot; {{ request('from') ?: '...' }} to {{ request('to') ?: '...' }} @endif
+                            @if(request('test')) &middot; test {{ optional($tests->firstWhere('id', (int) request('test')))->name }} @endif
+                            @if(request('status')) &middot; {{ request('status') }} @endif
+                            @if(request('gender')) &middot; {{ request('gender') }} @endif
+                        </div>
+                    @endif
+                </form>
 
                 <div class="table-responsive">
 
@@ -111,25 +182,6 @@
 
     </div>
 
-    <script>
-        document.getElementById('searchInput').addEventListener('keyup', function () {
 
-            let filter = this.value.toLowerCase();
-            let rows = document.querySelectorAll('#labResultsTable tbody tr');
-
-            rows.forEach(function(row) {
-
-                let text = row.textContent.toLowerCase();
-
-                if (text.indexOf(filter) > -1) {
-                    row.style.display = '';
-                } else {
-                    row.style.display = 'none';
-                }
-
-            });
-
-        });
-    </script>
 
 </x-layout>
