@@ -25,6 +25,13 @@
     {{-- RIGHT MENU --}}
     <ul class="nav user-menu float-right">
 
+        {{-- SOUND ON / OFF for new notifications --}}
+        <li class="nav-item d-none d-sm-block">
+            <a href="#" class="nav-link" id="notif-sound-toggle" title="Notification sound">
+                <i class="fa fa-volume-up" id="notif-sound-icon"></i>
+            </a>
+        </li>
+
         {{-- NOTIFICATIONS --}}
         @php
             $bellCount = $unreadNotifications ?? 0;
@@ -158,18 +165,129 @@
             if (!e.target.closest('.hdr-dd-menu')) closeAll(null);
         });
 
-        // bell count refresh every 30 seconds
-        setInterval(function () {
-            if (document.hidden) return;
-            fetch(@json(route('notifications.unread')), { headers: { 'Accept': 'application/json' } })
+        // ---------------------------------------------------------------------------
+        // NEW NOTIFICATION ALERT: loud alarm sound + pop-up + flashing tab title
+        // (checked every 10 seconds; browsers allow sound only after one click on the page)
+        // ---------------------------------------------------------------------------
+        var lastId = {{ (int) (\App\Models\Notification::where('user_id', auth()->id())->max('id') ?? 0) }};
+        var audioCtx = null;
+        var soundOn = true;
+        try { soundOn = localStorage.getItem('nmc-notif-sound') !== 'off'; } catch (e) {}
+
+        function unlockAudio() {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+            } catch (e) {}
+        }
+        ['click', 'keydown', 'touchstart'].forEach(function (ev) {
+            document.addEventListener(ev, unlockAudio, { passive: true });
+        });
+
+        function playAlarm() {
+            if (!soundOn || !audioCtx || audioCtx.state !== 'running') return false;
+            var t = audioCtx.currentTime + 0.05;
+            // compressor + full gain = as loud as the device volume allows
+            var comp = audioCtx.createDynamicsCompressor();
+            comp.threshold.value = -6; comp.knee.value = 0; comp.ratio.value = 20;
+            comp.connect(audioCtx.destination);
+            // two rounds of six sharp high/low beeps (about 2.5 seconds)
+            for (var round = 0; round < 2; round++) {
+                for (var i = 0; i < 6; i++) {
+                    var start = t + round * 1.4 + i * 0.2;
+                    var osc = audioCtx.createOscillator();
+                    var gain = audioCtx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.value = i % 2 ? 1319 : 988;
+                    gain.gain.setValueAtTime(0.0001, start);
+                    gain.gain.exponentialRampToValueAtTime(1.0, start + 0.01);
+                    gain.gain.setValueAtTime(1.0, start + 0.14);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.17);
+                    osc.connect(gain); gain.connect(comp);
+                    osc.start(start); osc.stop(start + 0.18);
+                }
+            }
+            return true;
+        }
+
+        function setSoundIcon() {
+            var icon = document.getElementById('notif-sound-icon');
+            if (icon) icon.className = soundOn ? 'fa fa-volume-up' : 'fa fa-volume-off';
+            var link = document.getElementById('notif-sound-toggle');
+            if (link) link.title = soundOn ? 'Notification sound ON (click to turn off)' : 'Notification sound OFF (click to turn on)';
+        }
+        setSoundIcon();
+        var toggle = document.getElementById('notif-sound-toggle');
+        if (toggle) {
+            toggle.addEventListener('click', function (e) {
+                e.preventDefault();
+                soundOn = !soundOn;
+                try { localStorage.setItem('nmc-notif-sound', soundOn ? 'on' : 'off'); } catch (err) {}
+                setSoundIcon();
+                if (soundOn) { unlockAudio(); setTimeout(playAlarm, 100); } // test beep
+            });
+        }
+
+        // pop-up in the corner
+        function showToast(n, soundPlayed) {
+            var box = document.getElementById('notif-toasts');
+            if (!box) {
+                box = document.createElement('div');
+                box.id = 'notif-toasts';
+                box.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:99999;display:flex;flex-direction:column;gap:10px;max-width:360px;';
+                document.body.appendChild(box);
+            }
+            var a = document.createElement('a');
+            a.href = n.url;
+            a.style.cssText = 'display:block;background:#fff;border-left:6px solid #dc3545;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:12px 14px;color:#1f2937;text-decoration:none;font-size:14px;';
+            var title = document.createElement('div');
+            title.style.cssText = 'font-weight:700;margin-bottom:3px;';
+            title.textContent = '🔔 ' + n.title;
+            var text = document.createElement('div');
+            text.style.cssText = 'color:#4b5563;font-size:13px;';
+            text.textContent = n.text;
+            a.appendChild(title); a.appendChild(text);
+            if (!soundPlayed && soundOn) {
+                var hint = document.createElement('div');
+                hint.style.cssText = 'color:#b45309;font-size:12px;margin-top:6px;';
+                hint.textContent = 'Click anywhere on the page once to turn on the alarm sound.';
+                a.appendChild(hint);
+            }
+            box.appendChild(a);
+            setTimeout(function () { a.remove(); }, 20000);
+        }
+
+        // flashing tab title until the page is looked at
+        var baseTitle = document.title, flashTimer = null;
+        function flashTitle(count) {
+            if (flashTimer) return;
+            var on = false;
+            flashTimer = setInterval(function () {
+                document.title = (on = !on) ? '🔔 (' + count + ') New notification' : baseTitle;
+            }, 1000);
+        }
+        function stopFlash() { if (flashTimer) { clearInterval(flashTimer); flashTimer = null; document.title = baseTitle; } }
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(stopFlash, 4000); });
+        document.addEventListener('click', stopFlash);
+
+        function checkNotifications() {
+            fetch(@json(route('notifications.unread')) + '?after=' + lastId, { headers: { 'Accept': 'application/json' } })
                 .then(function (r) { return r.json(); })
                 .then(function (d) {
                     var b = document.getElementById('notif-badge');
-                    if (!b) return;
-                    b.textContent = d.count > 99 ? '99+' : d.count;
-                    b.style.display = d.count ? '' : 'none';
+                    if (b) {
+                        b.textContent = d.count > 99 ? '99+' : d.count;
+                        b.style.display = d.count ? '' : 'none';
+                    }
+                    if (d.new && d.new.length && d.latest_id > lastId) {
+                        var played = playAlarm();
+                        d.new.slice().reverse().forEach(function (n) { showToast(n, played); });
+                        flashTitle(d.count);
+                    }
+                    if (d.latest_id > lastId) lastId = d.latest_id;
                 })
                 .catch(function () {});
-        }, 30000);
+        }
+        setInterval(checkNotifications, 10000);
     })();
 </script>

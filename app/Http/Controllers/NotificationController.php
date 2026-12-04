@@ -79,10 +79,28 @@ class NotificationController extends Controller
     | Small JSON for the bell (auto refresh)
     |--------------------------------------------------------------------------
     */
-    public function unreadCount()
+    public function unreadCount(Request $request)
     {
+        $userId = auth()->id();
+        $after = (int) $request->query('after', 0);
+
+        // notifications that arrived after the newest one this page already knew about
+        $new = Notification::where('user_id', $userId)
+            ->where('is_read', 0)
+            ->where('id', '>', $after)
+            ->latest('id')
+            ->take(5)
+            ->get();
+
         return response()->json([
-            'count' => Notification::where('user_id', auth()->id())->where('is_read', 0)->count(),
+            'count' => Notification::where('user_id', $userId)->where('is_read', 0)->count(),
+            'latest_id' => (int) (Notification::where('user_id', $userId)->max('id') ?? 0),
+            'new' => $new->map(fn ($n) => [
+                'id' => $n->id,
+                'title' => $n->title,
+                'text' => \App\Support\NotificationLink::text($n),
+                'url' => route('notifications.read', $n->id),
+            ])->values(),
         ]);
     }
 }
