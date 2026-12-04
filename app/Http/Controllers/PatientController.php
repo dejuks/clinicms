@@ -369,6 +369,14 @@ class PatientController extends Controller
             route('nurse.assessment.create', $patient->id)
         );
 
+        // the doctor is told too, with a link to the patient's page
+        NotificationHelper::sendToRole(
+            'doctor',
+            'Patient Activated',
+            'Returning patient ' . trim($patient->first_name . ' ' . $patient->middle_name . ' ' . $patient->last_name) . ' (' . $patient->patient_code . ')',
+            route('doctor.history', $patient->id)
+        );
+
         return redirect()
             ->route('patients.index', ['search' => $patient->patient_code])
             ->with(
@@ -504,6 +512,14 @@ class PatientController extends Controller
             'Patient Reactivated',
             'Returning patient ' . trim($patient->first_name . ' ' . $patient->middle_name . ' ' . $patient->last_name) . ' (' . $patient->patient_code . ')',
             route('nurse.assessment.create', $patient->id)
+        );
+
+        // the doctor is told too, with a link to the patient's page
+        NotificationHelper::sendToRole(
+            'doctor',
+            'Patient Reactivated',
+            'Returning patient ' . trim($patient->first_name . ' ' . $patient->middle_name . ' ' . $patient->last_name) . ' (' . $patient->patient_code . ')',
+            route('doctor.history', $patient->id)
         );
 
         if ($invoice) {

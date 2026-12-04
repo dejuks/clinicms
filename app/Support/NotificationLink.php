@@ -123,8 +123,11 @@ class NotificationLink
                 if (! $patient) {
                     return null;
                 }
-                return $role === 'nurse'
-                    ? route('nurse.assessment.create', $patient->id, false)
+                if ($role === 'nurse') {
+                    return route('nurse.assessment.create', $patient->id, false);
+                }
+                return $role === 'doctor'
+                    ? route('doctor.history', $patient->id, false)
                     : route('patients.show', $patient->id, false);
 
             case 'new lab request':
