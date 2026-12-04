@@ -43,67 +43,10 @@ class LabCashierController extends Controller
 
             ->withQueryString();
 
-        $summary = $this->summary();
-
         return view(
             'cashier.lab.index',
-            compact('orders', 'summary')
+            compact('orders')
         );
-    }
-
-    /**
-     * Paid / unpaid totals for today, this month and all time (one query).
-     *  paid    = paid, processing or completed (counted on the day it was paid)
-     *  unpaid  = pending (counted on the day it was requested)
-     *  cancelled is shown separately
-     * Day / month boundaries are Addis Ababa time.
-     */
-    private function summary(): array
-    {
-        $tz = 'Africa/Addis_Ababa';
-        $appTz = config('app.timezone');
-
-        $todayStart = now($tz)->startOfDay()->setTimezone($appTz)->toDateTimeString();
-        $monthStart = now($tz)->startOfMonth()->setTimezone($appTz)->toDateTimeString();
-
-        $paid = "status IN ('paid','processing','completed')";
-        $paidAt = 'COALESCE(paid_at, created_at)';
-
-        $row = LabRequest::query()->selectRaw("
-            SUM($paid) AS all_paid_n,                       SUM(CASE WHEN $paid THEN total_cost END) AS all_paid,
-            SUM(status = 'pending') AS all_unpaid_n,        SUM(CASE WHEN status = 'pending' THEN total_cost END) AS all_unpaid,
-            SUM(status = 'cancelled') AS all_cancel_n,      SUM(CASE WHEN status = 'cancelled' THEN total_cost END) AS all_cancel,
-
-            SUM($paid AND $paidAt >= ?) AS month_paid_n,    SUM(CASE WHEN $paid AND $paidAt >= ? THEN total_cost END) AS month_paid,
-            SUM(status = 'pending' AND created_at >= ?) AS month_unpaid_n,
-            SUM(CASE WHEN status = 'pending' AND created_at >= ? THEN total_cost END) AS month_unpaid,
-
-            SUM($paid AND $paidAt >= ?) AS today_paid_n,    SUM(CASE WHEN $paid AND $paidAt >= ? THEN total_cost END) AS today_paid,
-            SUM(status = 'pending' AND created_at >= ?) AS today_unpaid_n,
-            SUM(CASE WHEN status = 'pending' AND created_at >= ? THEN total_cost END) AS today_unpaid
-        ", [$monthStart, $monthStart, $monthStart, $monthStart, $todayStart, $todayStart, $todayStart, $todayStart])
-            ->first();
-
-        $get = fn ($k) => (float) ($row->$k ?? 0);
-
-        return [
-            'today' => [
-                'label' => 'Today (' . now($tz)->format('d M Y') . ')',
-                'paid' => $get('today_paid'), 'paid_n' => (int) $get('today_paid_n'),
-                'unpaid' => $get('today_unpaid'), 'unpaid_n' => (int) $get('today_unpaid_n'),
-            ],
-            'month' => [
-                'label' => 'This month (' . now($tz)->format('F Y') . ')',
-                'paid' => $get('month_paid'), 'paid_n' => (int) $get('month_paid_n'),
-                'unpaid' => $get('month_unpaid'), 'unpaid_n' => (int) $get('month_unpaid_n'),
-            ],
-            'all' => [
-                'label' => 'All time',
-                'paid' => $get('all_paid'), 'paid_n' => (int) $get('all_paid_n'),
-                'unpaid' => $get('all_unpaid'), 'unpaid_n' => (int) $get('all_unpaid_n'),
-                'cancel' => $get('all_cancel'), 'cancel_n' => (int) $get('all_cancel_n'),
-            ],
-        ];
     }
 
     public function pay(LabRequest $labRequest)

@@ -45,7 +45,7 @@ Completed
                             {{ $labRequest->patient->first_name }}
 
                             {{ $labRequest->patient->middle_name }} {{ $labRequest->patient->last_name }}
-                            <small class="text-muted d-block">Age: {{ $labRequest->patient->age ?? '-' }} &middot; Sex: {{ $labRequest->patient->gender ?? '-' }} &middot; {{ $labRequest->patient->patient_code }}</small>
+                            <small class="text-muted d-block">Age: {{ $labRequest->patient->age ?? '-' }} &middot; Sex: {{ $labRequest->patient->gender ?? '-' }} &middot; {{ $labRequest->patient->patient_code }}{{ $labRequest->patient->phone ? ' · ' . $labRequest->patient->phone : '' }}</small>
 
                         </strong>
 

@@ -37,7 +37,8 @@
                                     <td>MED-{{ $req->id }}</td>
                                     <td>
                                         {{ optional($req->patient)->first_name }}
-                                        {{ optional($req->patient)->last_name }}
+                                        {{ optional($req->patient)->middle_name }} {{ optional($req->patient)->last_name }}
+                                        <small class="text-muted d-block">{{ optional($req->patient)->patient_code }}{{ optional($req->patient)->phone ? ' · ' . optional($req->patient)->phone : '' }}</small>
                                     </td>
                                     <td>
                                         <div class="d-flex flex-wrap gap-1">

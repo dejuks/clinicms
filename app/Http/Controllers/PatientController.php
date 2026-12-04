@@ -66,6 +66,9 @@ class PatientController extends Controller
             'last_name' => 'required',
             'gender' => 'required',
             'phone' => 'required',
+            'age' => 'nullable|integer|min:0|max:130',
+        ], [
+            'age.min' => 'Age cannot be negative.',
         ]);
 
         /*
@@ -234,6 +237,12 @@ class PatientController extends Controller
     public function update(Request $request, $id)
     {
         $patient = Patient::findOrFail($id);
+
+        $request->validate([
+            'age' => 'nullable|integer|min:0|max:130',
+        ], [
+            'age.min' => 'Age cannot be negative.',
+        ]);
 
         $patient->update($request->all());
 

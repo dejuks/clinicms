@@ -84,6 +84,7 @@
 
                             <input type="number"
                                    name="age"
+                                   min="0" max="130"
                                    value="{{ old('age', $patient->age) }}"
                                    class="form-control form-control-sm"
                                    placeholder="Age">

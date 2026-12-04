@@ -114,7 +114,7 @@
 
                                     {{ optional($order->encounter->patient)->first_name }}
 
-                                    {{ optional($order->encounter->patient)->last_name }}
+                                    {{ optional($order->encounter->patient)->middle_name }} {{ optional($order->encounter->patient)->last_name }}
 
                                 </td>
 

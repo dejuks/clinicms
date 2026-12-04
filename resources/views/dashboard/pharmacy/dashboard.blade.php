@@ -147,7 +147,7 @@
                             @forelse($recentOrders as $order)
                                 <tr>
                                     <td>MED-{{ $order->id }}</td>
-                                    <td>{{ optional($order->patient)->first_name }} {{ optional($order->patient)->last_name }}</td>
+                                    <td>{{ optional($order->patient)->first_name }} {{ optional($order->patient)->middle_name }} {{ optional($order->patient)->last_name }}</td>
                                     <td>Dr. {{ optional($order->doctor)->first_name ?? '-' }}</td>
                                     <td><span class="badge bg-info text-dark">{{ ucfirst($order->status) }}</span></td>
                                     <td>{{ number_format($order->total_cost, 2) }} ETB</td>

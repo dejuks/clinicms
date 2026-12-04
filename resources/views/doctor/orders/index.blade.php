@@ -99,6 +99,7 @@
                                         {{ optional($order->encounter->patient)->first_name }}
                                         {{ optional($order->encounter->patient)->middle_name }}
                                         {{ optional($order->encounter->patient)->last_name }}
+                                        <small class="text-muted d-block">{{ optional($order->encounter->patient)->patient_code }}{{ optional($order->encounter->patient)->phone ? ' · ' . optional($order->encounter->patient)->phone : '' }}</small>
 
                                     </strong>
 

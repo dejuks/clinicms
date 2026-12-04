@@ -365,7 +365,7 @@
                             <td>
 
                                 {{ optional($lab->patient)->first_name }}
-                                {{ optional($lab->patient)->last_name }}
+                                {{ optional($lab->patient)->middle_name }} {{ optional($lab->patient)->last_name }}
 
                             </td>
 

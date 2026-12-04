@@ -139,6 +139,7 @@
                             <!-- AGE -->
                             <input type="number"
                                    name="age"
+                                   min="0" max="130"
                                    value="{{ old('age') }}"
                                    class="form-control form-control-sm"
                                    placeholder="Age">

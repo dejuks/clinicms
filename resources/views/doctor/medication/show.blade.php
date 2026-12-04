@@ -26,7 +26,7 @@
                         <small class="text-muted">Patient</small>
                         <div class="fw-bold">
                             {{ optional($medicationRequest->patient)->first_name }}
-                            {{ optional($medicationRequest->patient)->last_name }}
+                            {{ optional($medicationRequest->patient)->middle_name }} {{ optional($medicationRequest->patient)->last_name }}
                         </div>
                     </div>
                     <div class="col-md-3">

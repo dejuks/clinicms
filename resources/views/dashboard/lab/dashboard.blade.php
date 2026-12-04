@@ -302,6 +302,8 @@
 
                             <th>#</th>
                             <th>Patient</th>
+                            <th>Age</th>
+                            <th>Sex</th>
                             <th>Doctor</th>
                             <th>Total Cost</th>
                             <th>Status</th>
@@ -325,9 +327,14 @@
                                 <td>
 
                                     {{ optional($request->patient)->first_name }}
-                                    {{ optional($request->patient)->last_name }}
+                                    {{ optional($request->patient)->middle_name }} {{ optional($request->patient)->last_name }}
+                                    <small class="text-muted d-block">{{ optional($request->patient)->patient_code }}</small>
 
                                 </td>
+
+                                <td>{{ optional($request->patient)->age ?? '-' }}</td>
+
+                                <td>{{ optional($request->patient)->gender ?? '-' }}</td>
 
                                 <td>
 
@@ -379,7 +386,7 @@
 
                             <tr>
 
-                                <td colspan="5" class="text-center">
+                                <td colspan="7" class="text-center">
 
                                     No Requests Found
 

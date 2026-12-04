@@ -211,6 +211,7 @@
 
                                         {{ $patient->middle_name }}
                                         {{ $patient->last_name }}
+                                        <small class="text-muted d-block">{{ optional($patient)->patient_code }}{{ optional($patient)->phone ? ' · ' . optional($patient)->phone : '' }}</small>
 
                                     </div>
 

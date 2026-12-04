@@ -53,7 +53,7 @@
 
                             {{ optional($encounter->patient)->first_name }}
 
-                            {{ optional($encounter->patient)->last_name }}
+                            {{ optional($encounter->patient)->middle_name }} {{ optional($encounter->patient)->last_name }}
 
                         </div>
 

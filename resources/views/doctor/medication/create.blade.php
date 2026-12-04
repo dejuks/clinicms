@@ -21,7 +21,7 @@
                         <small class="text-muted">Patient Name</small>
                         <div class="fw-bold fs-5">
                             {{ optional($encounter->patient)->first_name }}
-                            {{ optional($encounter->patient)->last_name }}
+                            {{ optional($encounter->patient)->middle_name }} {{ optional($encounter->patient)->last_name }}
                         </div>
                     </div>
                     <div class="col-md-2">
