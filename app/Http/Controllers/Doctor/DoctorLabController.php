@@ -62,7 +62,7 @@ class DoctorLabController extends Controller
 
             'doctor',
 
-            'items.labTest',
+            'items.labTest.category',
 
             'items.laboratoryResult'
 
