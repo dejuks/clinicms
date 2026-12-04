@@ -35,6 +35,23 @@ class Patient extends Model
         'last_activation_date' => 'date'
     ];
 
+    /**
+     * Age is never negative: "-8" typed by mistake is saved as 8.
+     * Empty or unrealistic values (over 130) are saved as empty.
+     * Works for every form and import, not only the registration page.
+     */
+    public function setAgeAttribute($value): void
+    {
+        if ($value === null || trim((string) $value) === '' || ! is_numeric($value)) {
+            $this->attributes['age'] = null;
+            return;
+        }
+
+        $age = abs((int) $value);
+
+        $this->attributes['age'] = $age <= 130 ? $age : null;
+    }
+
     public function creator()
     {
         return $this->belongsTo(User::class, 'created_by');
