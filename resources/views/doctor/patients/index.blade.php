@@ -122,7 +122,13 @@
  <th>Age</th>
 
     <th>Sex</th>
-                            <th>Code</th>
+                            <th>Card No.</th>
+
+                            <th>Phone</th>
+
+                            <th>Address</th>
+
+                            <th>Previous visit</th>
 
                             <th>Latest Symptoms</th>
 
@@ -211,7 +217,6 @@
 
                                         {{ $patient->middle_name }}
                                         {{ $patient->last_name }}
-                                        <small class="text-muted d-block">{{ optional($patient)->patient_code }}{{ optional($patient)->phone ? ' · ' . optional($patient)->phone : '' }}</small>
 
                                     </div>
 
@@ -240,11 +245,48 @@
 
                                     </small>
 </td>
-                                <!-- CODE -->
+                                <!-- CARD NO. -->
 
                                 <td>
 
                                     {{ $patient->patient_code }}
+
+                                </td>
+
+                                <!-- PHONE (tap to call on a phone) -->
+
+                                <td style="white-space: nowrap;">
+
+                                    @if($patient->phone)
+                                        <a href="tel:{{ preg_replace('/[^0-9+]/', '', $patient->phone) }}">
+                                            <i class="fa fa-phone"></i> {{ $patient->phone }}
+                                        </a>
+                                    @else
+                                        -
+                                    @endif
+
+                                </td>
+
+                                <!-- ADDRESS -->
+
+                                <td>
+
+                                    {{ $patient->address ? \Illuminate\Support\Str::limit($patient->address, 30) : '-' }}
+
+                                </td>
+
+                                <!-- PREVIOUS VISIT (before today) -->
+
+                                <td style="white-space: nowrap;">
+
+                                    @php
+                                        $todayStart = now('Africa/Addis_Ababa')->startOfDay()->setTimezone(config('app.timezone', 'UTC'));
+                                        $previousVisit = $patient->encounters
+                                            ->filter(fn ($e) => $e->created_at && $e->created_at->lt($todayStart))
+                                            ->max('created_at');
+                                    @endphp
+
+                                    {{ $previousVisit ? $previousVisit->timezone('Africa/Addis_Ababa')->format('d M Y') : 'First visit' }}
 
                                 </td>
 
@@ -331,7 +373,7 @@
 
                             <tr>
 
-                                <td colspan="5"
+                                <td colspan="11"
                                     class="text-center py-5 text-muted">
 
                                     No patients found

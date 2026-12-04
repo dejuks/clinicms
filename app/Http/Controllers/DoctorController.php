@@ -36,28 +36,18 @@ class DoctorController extends Controller
             | Search
             |--------------------------------------------------------------------------
             */
-            ->when($request->search, function ($query) use ($request) {
+            ->when(trim((string) $request->search) !== '', function ($query) use ($request) {
 
-                $query->where(function ($q) use ($request) {
-
-                    $q->where(
-                        'first_name',
-                        'like',
-                        '%' . $request->search . '%'
-                    )
-                        ->orWhere(
-                            'last_name',
-                            'like',
-                            '%' . $request->search . '%'
-                        )
-                        ->orWhere(
-                            'patient_code',
-                            'like',
-                            '%' . $request->search . '%'
-                        );
-
-                });
-
+                // name, father's name, grandfather's name, card number or phone; every word must match
+                foreach (preg_split('/\s+/', trim($request->search)) as $word) {
+                    $query->where(function ($q) use ($word) {
+                        $q->where('patients.first_name', 'like', '%' . $word . '%')
+                            ->orWhere('patients.middle_name', 'like', '%' . $word . '%')
+                            ->orWhere('patients.last_name', 'like', '%' . $word . '%')
+                            ->orWhere('patients.patient_code', 'like', '%' . $word . '%')
+                            ->orWhere('patients.phone', 'like', '%' . $word . '%');
+                    });
+                }
             })
 
             /*
