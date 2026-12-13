@@ -27,7 +27,7 @@ class ChatController extends Controller
 
     private function ensureChatRole(): void
     {
-        abort_unless(in_array(getRoleName(), ChatConversation::ROLES, true), 403, 'Chat is available for doctors, nurses and laboratory staff.');
+        abort_unless(in_array(getRoleName(), ChatConversation::ROLES, true), 403, 'Chat is available for doctors, nurses, laboratory and cashier staff.');
     }
 
     private function ensureMember(ChatConversation $conversation): void
@@ -36,7 +36,7 @@ class ChatController extends Controller
         abort_unless($conversation->hasParticipant(auth()->id()), 403);
     }
 
-    /** users that can be added to a chat (doctor, nurse, laboratory), grouped by role */
+    /** users that can be added to a chat (doctor, nurse, laboratory, cashier), grouped by role */
     private function chatUsers()
     {
         return User::with('role')

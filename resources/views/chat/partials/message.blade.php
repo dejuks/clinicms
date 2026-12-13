@@ -1,7 +1,7 @@
 @php
     $mine = $m->user_id === auth()->id();
     $system = $m->user_id === null;
-    $roleColors = ['doctor' => '#0d6efd', 'nurse' => '#198754', 'laboratory' => '#6f42c1'];
+    $roleColors = ['doctor' => '#0d6efd', 'nurse' => '#198754', 'laboratory' => '#6f42c1', 'cashier' => '#fd7e14'];
     $role = optional(optional($m->user)->role)->name;
 @endphp
 

@@ -3,7 +3,7 @@
 
     @php
         $me = auth()->id();
-        $roleLabels = ['doctor' => 'Doctors', 'nurse' => 'Nurses', 'laboratory' => 'Laboratory'];
+        $roleLabels = ['doctor' => 'Doctors', 'nurse' => 'Nurses', 'laboratory' => 'Laboratory', 'cashier' => 'Cashier'];
     @endphp
 
     <div class="content">
@@ -11,7 +11,7 @@
         <div class="d-flex justify-content-between align-items-center mb-3">
             <div>
                 <h4 class="mb-0"><i class="fa fa-comments"></i> Messages</h4>
-                <small class="text-muted">Chat with doctors, nurses and the laboratory about your patients</small>
+                <small class="text-muted">Chat with doctors, nurses, the laboratory and cashier about your patients</small>
             </div>
             <button type="button" class="btn btn-primary" onclick="document.getElementById('new-chat').classList.toggle('d-none')">
                 <i class="fa fa-plus"></i> New conversation

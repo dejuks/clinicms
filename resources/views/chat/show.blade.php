@@ -3,7 +3,7 @@
 
     @php
         $me = auth()->id();
-        $roleLabels = ['doctor' => 'Doctor', 'nurse' => 'Nurse', 'laboratory' => 'Lab'];
+        $roleLabels = ['doctor' => 'Doctor', 'nurse' => 'Nurse', 'laboratory' => 'Lab', 'cashier' => 'Cashier'];
         $tz = 'Africa/Addis_Ababa';
     @endphp
 

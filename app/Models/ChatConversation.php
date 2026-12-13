@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 class ChatConversation extends Model
 {
     /** roles that may use the chat */
-    public const ROLES = ['doctor', 'nurse', 'laboratory'];
+    public const ROLES = ['doctor', 'nurse', 'laboratory', 'cashier'];
 
     protected $fillable = ['type', 'title', 'created_by', 'last_message_at'];
 

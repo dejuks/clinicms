@@ -141,6 +141,12 @@ return [
                 'icon' => 'fa fa-stethoscope',
                 'route' => 'cashier.quick-services.index',
             ],
+
+            [
+                'label' => 'Messages',
+                'icon' => 'fa fa-comments',
+                'route' => 'chat.index',
+            ],
         ],
     ],
 
