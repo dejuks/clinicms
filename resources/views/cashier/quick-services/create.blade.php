@@ -51,26 +51,34 @@
                                 <input type="text" name="walk_in_name" value="{{ old('walk_in_name') }}"
                                        class="form-control mb-4" placeholder="e.g. Alumaa, or leave blank">
 
-                                <label class="form-label small text-muted">Service</label>
-                                <div class="row g-2 align-items-end mb-4">
-                                    <div class="col-7">
-                                        <select id="service-select" class="form-select">
-                                            <option value="">Choose a service…</option>
-                                            @foreach ($services as $service)
-                                                <option value="{{ $service->id }}"
-                                                        data-name="{{ $service->name }}"
-                                                        data-price="{{ $service->price }}">
-                                                    {{ $service->name }} — {{ number_format($service->price, 2) }} ETB
-                                                </option>
-                                            @endforeach
-                                        </select>
-                                    </div>
-                                    <div class="col-3">
-                                        <input type="number" id="service-qty" class="form-control" value="1" min="1" step="1">
-                                    </div>
-                                    <div class="col-2">
-                                        <button type="button" id="add-service-btn" class="btn btn-primary w-100">
-                                            <i class="fa fa-plus"></i> Add
+                                <label class="form-label small text-muted">Services</label>
+                                <div class="dropdown mb-4">
+                                    <button class="btn btn-outline-secondary dropdown-toggle w-100 text-start" type="button"
+                                            id="service-picker-btn" data-bs-toggle="dropdown" data-bs-auto-close="outside"
+                                            aria-expanded="false">
+                                        <i class="fa fa-list-ul"></i> Check one or more services…
+                                    </button>
+                                    <div class="dropdown-menu p-3 shadow" style="width:100%; max-height:360px; overflow-y:auto;" aria-labelledby="service-picker-btn">
+                                        @foreach ($services as $service)
+                                            <div class="d-flex align-items-center justify-content-between py-2 border-bottom service-picker-row">
+                                                <div class="form-check flex-grow-1 mb-0">
+                                                    <input class="form-check-input service-check" type="checkbox"
+                                                           id="svc-{{ $service->id }}"
+                                                           data-id="{{ $service->id }}"
+                                                           data-name="{{ $service->name }}"
+                                                           data-price="{{ $service->price }}">
+                                                    <label class="form-check-label" for="svc-{{ $service->id }}">
+                                                        {{ $service->name }}
+                                                        <div class="small text-muted">{{ number_format($service->price, 2) }} ETB</div>
+                                                    </label>
+                                                </div>
+                                                <input type="number" min="1" step="1" value="1"
+                                                       class="form-control form-control-sm service-qty-input ms-2"
+                                                       style="width:70px;" data-id="{{ $service->id }}" disabled>
+                                            </div>
+                                        @endforeach
+                                        <button type="button" id="add-selected-btn" class="btn btn-primary w-100 mt-3">
+                                            <i class="fa fa-plus"></i> Add Selected
                                         </button>
                                     </div>
                                 </div>
@@ -152,9 +160,8 @@
 
     <script>
         (function () {
-            const serviceSelect = document.getElementById('service-select');
-            const qtyInput = document.getElementById('service-qty');
-            const addBtn = document.getElementById('add-service-btn');
+            const addSelectedBtn = document.getElementById('add-selected-btn');
+            const serviceCheckboxes = document.querySelectorAll('.service-check');
             const cartBody = document.getElementById('cart-body');
             const cartEmptyRow = document.getElementById('cart-empty-row');
             const cartInputs = document.getElementById('cart-inputs');
@@ -245,28 +252,54 @@
                 referenceField.style.display = paymentMethod.value === 'cash' ? 'none' : 'block';
             }
 
-            addBtn.addEventListener('click', function () {
-                const option = serviceSelect.options[serviceSelect.selectedIndex];
-                const id = serviceSelect.value;
-                const qty = parseInt(qtyInput.value) || 0;
+            serviceCheckboxes.forEach(function (checkbox) {
+                checkbox.addEventListener('change', function () {
+                    const row = this.closest('.service-picker-row');
+                    const qtyField = row.querySelector('.service-qty-input');
+                    qtyField.disabled = !this.checked;
+                    if (this.checked) {
+                        qtyField.focus();
+                    }
+                });
+            });
 
-                if (!id || qty <= 0) {
-                    return;
+            addSelectedBtn.addEventListener('click', function () {
+                let addedAny = false;
+
+                serviceCheckboxes.forEach(function (checkbox) {
+                    if (!checkbox.checked) {
+                        return;
+                    }
+
+                    const id = checkbox.dataset.id;
+                    const row = checkbox.closest('.service-picker-row');
+                    const qty = parseInt(row.querySelector('.service-qty-input').value) || 0;
+
+                    if (qty <= 0) {
+                        return;
+                    }
+
+                    if (cart[id]) {
+                        cart[id].qty += qty;
+                    } else {
+                        cart[id] = {
+                            name: checkbox.dataset.name,
+                            price: parseFloat(checkbox.dataset.price),
+                            qty: qty,
+                        };
+                    }
+
+                    addedAny = true;
+
+                    // reset this row so it's ready for the next sale
+                    checkbox.checked = false;
+                    row.querySelector('.service-qty-input').value = 1;
+                    row.querySelector('.service-qty-input').disabled = true;
+                });
+
+                if (addedAny) {
+                    render();
                 }
-
-                if (cart[id]) {
-                    cart[id].qty += qty;
-                } else {
-                    cart[id] = {
-                        name: option.dataset.name,
-                        price: parseFloat(option.dataset.price),
-                        qty: qty,
-                    };
-                }
-
-                serviceSelect.value = '';
-                qtyInput.value = 1;
-                render();
             });
 
             amountPaidEl.addEventListener('input', function () {
