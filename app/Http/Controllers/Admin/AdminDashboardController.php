@@ -220,8 +220,20 @@ class AdminDashboardController extends Controller
     {
         $paidAt = 'COALESCE(paid_at, created_at)';
 
+        // 'quick_service' = walk-in counter sales (BP check, wound care,
+        // etc. - no patient card, no doctor visit). Kept separate from
+        // 'card' (registration / reactivation) so admin can actually
+        // see this revenue on its own line, per Dr. Mohaba's request.
         $card = (float) $this->within(DB::table('invoices'), $paidAt, $from, $to)
             ->whereIn('payment_status', ['Paid', 'Partial'])
+            ->where(function ($q) {
+                $q->whereNull('source')->orWhere('source', '!=', 'quick_service');
+            })
+            ->sum(DB::raw('COALESCE(NULLIF(paid_amount, 0), total_amount)'));
+
+        $quickService = (float) $this->within(DB::table('invoices'), $paidAt, $from, $to)
+            ->whereIn('payment_status', ['Paid', 'Partial'])
+            ->where('source', 'quick_service')
             ->sum(DB::raw('COALESCE(NULLIF(paid_amount, 0), total_amount)'));
 
         $lab = (float) $this->within(DB::table('lab_requests'), $paidAt, $from, $to)
@@ -236,7 +248,16 @@ class AdminDashboardController extends Controller
             : 0.0;
 
         $unpaid = [
-            'card' => (float) $this->within(DB::table('invoices'), 'created_at', $from, $to)->where('payment_status', 'Pending')->sum('total_amount'),
+            'card' => (float) $this->within(DB::table('invoices'), 'created_at', $from, $to)
+                ->where('payment_status', 'Pending')
+                ->where(function ($q) {
+                    $q->whereNull('source')->orWhere('source', '!=', 'quick_service');
+                })
+                ->sum('total_amount'),
+            'quick_service' => (float) $this->within(DB::table('invoices'), 'created_at', $from, $to)
+                ->where('payment_status', 'Pending')
+                ->where('source', 'quick_service')
+                ->sum('total_amount'),
             'lab' => (float) $this->within(DB::table('lab_requests'), 'created_at', $from, $to)->where('status', 'pending')->sum('total_cost'),
             'orders' => (float) $this->within(DB::table('order_sheets'), 'created_at', $from, $to)
                 ->whereIn('payment_status', ['unpaid', 'partial'])->sum(DB::raw('GREATEST(COALESCE(amount, 0) - COALESCE(paid_amount, 0), 0)')),
@@ -246,8 +267,8 @@ class AdminDashboardController extends Controller
         ];
 
         return [
-            'paid' => ['card' => $card, 'lab' => $lab, 'orders' => $orders, 'medication' => $med],
-            'paid_total' => $card + $lab + $orders + $med,
+            'paid' => ['card' => $card, 'quick_service' => $quickService, 'lab' => $lab, 'orders' => $orders, 'medication' => $med],
+            'paid_total' => $card + $quickService + $lab + $orders + $med,
             'unpaid' => $unpaid,
             'unpaid_total' => array_sum($unpaid),
         ];

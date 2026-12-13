@@ -12,6 +12,7 @@ class DatabaseSeeder extends Seeder
             RoleSeeder::class,
             UserSeeder::class,
             ServiceSeeder::class,
+            QuickServiceSeeder::class,
             LabCategorySeeder::class,
             LabTestSeeder::class,
 

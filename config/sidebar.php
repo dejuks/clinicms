@@ -135,6 +135,12 @@ return [
                 'icon' => 'fa fa-file-text-o',
                 'route' => 'cashier.orders.index',
             ],
+
+            [
+                'label' => 'Quick / Counter Services',
+                'icon' => 'fa fa-stethoscope',
+                'route' => 'cashier.quick-services.index',
+            ],
         ],
     ],
 

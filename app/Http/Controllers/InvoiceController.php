@@ -183,12 +183,17 @@ class InvoiceController extends Controller
 //            return back()->with('error', 'Invoice must be approved before payment.');
 //        }
 
-        if ($invoice->status === 'paid') {
+        // NOTE: there is no `status` column on invoices - only
+        // `payment_status` (enum Pending/Partial/Paid). Checking the
+        // non-existent column here always evaluated to false, so an
+        // already-paid invoice could be "paid" again without being
+        // blocked.
+        if ($invoice->payment_status === 'Paid') {
             return back()->with('error', 'Invoice already paid.');
         }
 
         // update invoice
-        $invoice->payment_status = 'paid';
+        $invoice->payment_status = 'Paid';
         $invoice->paid_at = now();
         $invoice->payment_method = $request->payment_method;
         $invoice->paid_amount = $request->amount;

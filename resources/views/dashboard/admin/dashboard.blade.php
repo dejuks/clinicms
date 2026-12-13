@@ -81,7 +81,7 @@
                 <div class="kpi">
                     <div class="kpi-label"><i class="fa fa-money text-success"></i> Money collected</div>
                     <div class="kpi-value text-success">{{ $fmt($money['paid_total']) }} <small style="font-size: 13px;">ETB</small></div>
-                    <div class="kpi-sub">card, lab, orders{{ $hasMedication ? ', pharmacy' : '' }}</div>
+                    <div class="kpi-sub">card, quick services, lab, orders{{ $hasMedication ? ', pharmacy' : '' }}</div>
                 </div>
             </div>
             <div class="col-md-6 col-lg-3 mb-3">
@@ -101,6 +101,7 @@
                     <table class="w-100 kpi-row">
                         <tr class="text-muted small"><td></td><td class="text-right text-end">Paid</td><td class="text-right text-end">Unpaid</td></tr>
                         <tr><td>Card / registration</td><td class="text-right text-end text-success">{{ $fmt($money['paid']['card']) }}</td><td class="text-right text-end text-warning">{{ $fmt($money['unpaid']['card']) }}</td></tr>
+                        <tr><td>Quick / counter services</td><td class="text-right text-end text-success">{{ $fmt($money['paid']['quick_service']) }}</td><td class="text-right text-end text-warning">{{ $fmt($money['unpaid']['quick_service']) }}</td></tr>
                         <tr><td>Laboratory</td><td class="text-right text-end text-success">{{ $fmt($money['paid']['lab']) }}</td><td class="text-right text-end text-warning">{{ $fmt($money['unpaid']['lab']) }}</td></tr>
                         <tr><td>Orders / procedures</td><td class="text-right text-end text-success">{{ $fmt($money['paid']['orders']) }}</td><td class="text-right text-end text-warning">{{ $fmt($money['unpaid']['orders']) }}</td></tr>
                         @if($hasMedication)

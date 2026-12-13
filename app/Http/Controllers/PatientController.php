@@ -174,6 +174,7 @@ class PatientController extends Controller
                 'tax' => 0,
                 'total_amount' => 0,
                 'payment_status' => 'Pending',
+                'source' => 'registration',
             ]);
 
             // 4. ADD INVOICE ITEM
@@ -493,6 +494,7 @@ class PatientController extends Controller
                 'total_amount' => $request->amount,
                 'payment_status' => 'Pending',
                 'reference' => 'Card reactivation',
+                'source' => 'reactivation',
             ]);
 
             InvoiceItem::create([

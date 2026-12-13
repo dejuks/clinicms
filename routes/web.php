@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\Cashier\LabCashierController;
 use App\Http\Controllers\Cashier\MedicationCashierController;
+use App\Http\Controllers\Cashier\QuickServiceController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Doctor\DiagnosisController;
 use App\Http\Controllers\Doctor\DoctorHistoryController;
@@ -983,6 +984,33 @@ Route::middleware(['auth'])->group(function () {
                 '/medication/{medicationRequest}/receipt',
                 [MedicationCashierController::class, 'receipt']
             )->name('medication.receipt');
+
+        });
+
+    // CASHIER: quick / counter services - no patient card, no doctor visit
+    Route::prefix('cashier')
+        ->name('cashier.')
+        ->group(function () {
+
+            Route::get(
+                '/quick-services',
+                [QuickServiceController::class, 'index']
+            )->name('quick-services.index');
+
+            Route::get(
+                '/quick-services/create',
+                [QuickServiceController::class, 'create']
+            )->name('quick-services.create');
+
+            Route::post(
+                '/quick-services',
+                [QuickServiceController::class, 'store']
+            )->name('quick-services.store');
+
+            Route::get(
+                '/quick-services/{invoice}/receipt',
+                [QuickServiceController::class, 'receipt']
+            )->name('quick-services.receipt');
 
         });
 
