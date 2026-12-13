@@ -57,6 +57,11 @@
                             procedure
                         </option>
 
+                        <option value="quick_service"
+                            {{ $service->category=='quick_service'?'selected':'' }}>
+                            quick_service (counter service, no card needed)
+                        </option>
+
                         <option value="other"
                             {{ $service->category=='other'?'selected':'' }}>
                             other

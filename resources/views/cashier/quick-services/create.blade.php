@@ -2,156 +2,241 @@
 
     <div class="container-fluid py-4">
 
-        <div class="card border-0 shadow rounded-4">
-
-            <div class="card-header bg-white border-0 py-3">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <h4 class="fw-bold mb-1">🧾 Quick / Counter Service Sale</h4>
-                        <small class="text-muted">No patient card and no doctor visit needed - collect payment and done.</small>
-                    </div>
-                    <a href="{{ route('cashier.quick-services.index') }}" class="btn btn-outline-secondary btn-sm">
-                        View Sales
-                    </a>
-                </div>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h4 class="fw-bold mb-1">Quick / Counter Service Sale</h4>
+                <small class="text-muted">No patient card and no doctor visit needed — pick a service, set the quantity, collect payment.</small>
             </div>
-
-            <div class="card-body">
-
-                @if (session('error'))
-                    <div class="alert alert-danger">{{ session('error') }}</div>
-                @endif
-
-                @if ($errors->any())
-                    <div class="alert alert-danger">
-                        <ul class="mb-0">
-                            @foreach ($errors->all() as $error)
-                                <li>{{ $error }}</li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
-
-                @if ($services->isEmpty())
-                    <div class="alert alert-warning mb-0">
-                        No quick / counter services are set up yet. Ask an admin to add them under
-                        Medicine &amp; Services, category "quick_service".
-                    </div>
-                @else
-
-                    <form method="POST" action="{{ route('cashier.quick-services.store') }}" id="quick-service-form">
-                        @csrf
-
-                        <div class="mb-3" style="max-width:420px;">
-                            <label class="form-label">Walk-in name (optional)</label>
-                            <input type="text" name="walk_in_name" value="{{ old('walk_in_name') }}"
-                                   class="form-control" placeholder="e.g. Alumaa, or leave blank">
-                        </div>
-
-                        <table class="table align-middle">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Service</th>
-                                    <th class="text-end">Price</th>
-                                    <th style="width:140px;">Quantity</th>
-                                    <th class="text-end">Line Total</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach ($services as $service)
-                                    <tr>
-                                        <td>{{ $service->name }}</td>
-                                        <td class="text-end">{{ number_format($service->price, 2) }}</td>
-                                        <td>
-                                            <input type="number" min="0" step="1"
-                                                   class="form-control form-control-sm qty-input"
-                                                   name="qty[{{ $service->id }}]"
-                                                   data-price="{{ $service->price }}"
-                                                   value="{{ old('qty.' . $service->id, 0) }}">
-                                        </td>
-                                        <td class="text-end line-total" data-id="{{ $service->id }}">0.00</td>
-                                    </tr>
-                                @endforeach
-                            </tbody>
-                            <tfoot>
-                                <tr>
-                                    <th colspan="3" class="text-end">Total Due</th>
-                                    <th class="text-end" id="grand-total">0.00</th>
-                                </tr>
-                            </tfoot>
-                        </table>
-
-                        <hr>
-
-                        <div class="row">
-                            <div class="col-md-4 mb-3">
-                                <label class="form-label">Payment Method</label>
-                                <select name="payment_method" class="form-select" id="payment-method" required>
-                                    <option value="cash" {{ old('payment_method') == 'cash' ? 'selected' : '' }}>Cash</option>
-                                    <option value="telebirr" {{ old('payment_method') == 'telebirr' ? 'selected' : '' }}>Telebirr</option>
-                                    <option value="bank" {{ old('payment_method') == 'bank' ? 'selected' : '' }}>Bank</option>
-                                </select>
-                            </div>
-                            <div class="col-md-4 mb-3" id="reference-field" style="display:none;">
-                                <label class="form-label">Transaction Reference</label>
-                                <input type="text" name="payment_reference" value="{{ old('payment_reference') }}"
-                                       class="form-control">
-                            </div>
-                            <div class="col-md-4 mb-3">
-                                <label class="form-label">Amount Received</label>
-                                <input type="number" step="0.01" min="0" name="amount_paid" id="amount-paid"
-                                       value="{{ old('amount_paid') }}" class="form-control" required>
-                            </div>
-                        </div>
-
-                        <div class="alert alert-info" id="change-box">
-                            Change Due: <strong id="change-due">0.00</strong>
-                        </div>
-
-                        <button type="submit" class="btn btn-primary">
-                            <i class="fa fa-check"></i> Record Sale & Collect Payment
-                        </button>
-
-                    </form>
-
-                @endif
-
-            </div>
-
+            <a href="{{ route('cashier.quick-services.index') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="fa fa-list"></i> View Sales
+            </a>
         </div>
+
+        @if (session('error'))
+            <div class="alert alert-danger">{{ session('error') }}</div>
+        @endif
+
+        @if ($errors->any())
+            <div class="alert alert-danger">
+                <ul class="mb-0">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        @if ($services->isEmpty())
+            <div class="alert alert-warning mb-0">
+                No quick / counter services are set up yet. Ask an admin to add one from
+                <strong>Settings &rarr; Services</strong> (category: "quick_service").
+            </div>
+        @else
+
+            <form method="POST" action="{{ route('cashier.quick-services.store') }}" id="quick-service-form">
+                @csrf
+                <div id="cart-inputs"></div>
+
+                <div class="row g-4">
+
+                    {{-- LEFT: pick services --}}
+                    <div class="col-lg-7">
+                        <div class="card border-0 shadow-sm rounded-4 mb-4">
+                            <div class="card-header bg-white border-0 pt-4 px-4">
+                                <h6 class="fw-bold mb-0">1. Add Services</h6>
+                            </div>
+                            <div class="card-body px-4 pb-4">
+
+                                <label class="form-label small text-muted">Customer / walk-in name (optional)</label>
+                                <input type="text" name="walk_in_name" value="{{ old('walk_in_name') }}"
+                                       class="form-control mb-4" placeholder="e.g. Alumaa, or leave blank">
+
+                                <label class="form-label small text-muted">Service</label>
+                                <div class="row g-2 align-items-end mb-4">
+                                    <div class="col-7">
+                                        <select id="service-select" class="form-select">
+                                            <option value="">Choose a service…</option>
+                                            @foreach ($services as $service)
+                                                <option value="{{ $service->id }}"
+                                                        data-name="{{ $service->name }}"
+                                                        data-price="{{ $service->price }}">
+                                                    {{ $service->name }} — {{ number_format($service->price, 2) }} ETB
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="col-3">
+                                        <input type="number" id="service-qty" class="form-control" value="1" min="1" step="1">
+                                    </div>
+                                    <div class="col-2">
+                                        <button type="button" id="add-service-btn" class="btn btn-primary w-100">
+                                            <i class="fa fa-plus"></i> Add
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="table-responsive">
+                                    <table class="table align-middle mb-0">
+                                        <thead>
+                                            <tr class="text-muted small text-uppercase">
+                                                <th>Service</th>
+                                                <th class="text-center" style="width:110px;">Qty</th>
+                                                <th class="text-end" style="width:120px;">Line Total</th>
+                                                <th style="width:40px;"></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="cart-body">
+                                            <tr id="cart-empty-row">
+                                                <td colspan="4" class="text-center text-muted py-4">
+                                                    No services added yet
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- RIGHT: payment --}}
+                    <div class="col-lg-5">
+                        <div class="card border-0 shadow-sm rounded-4" style="position:sticky; top:1rem;">
+                            <div class="card-header bg-white border-0 pt-4 px-4">
+                                <h6 class="fw-bold mb-0">2. Collect Payment</h6>
+                            </div>
+                            <div class="card-body px-4 pb-4">
+
+                                <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                                    <span class="text-muted">Total Due</span>
+                                    <span class="fs-4 fw-bold text-primary" id="grand-total">0.00</span>
+                                </div>
+
+                                <div class="mt-4">
+                                    <label class="form-label small text-muted">Payment Method</label>
+                                    <select name="payment_method" id="payment-method" class="form-select mb-3" required>
+                                        <option value="cash" {{ old('payment_method') == 'cash' ? 'selected' : '' }}>Cash</option>
+                                        <option value="telebirr" {{ old('payment_method') == 'telebirr' ? 'selected' : '' }}>Telebirr</option>
+                                        <option value="bank" {{ old('payment_method') == 'bank' ? 'selected' : '' }}>Bank</option>
+                                    </select>
+
+                                    <div id="reference-field" class="mb-3" style="display:none;">
+                                        <label class="form-label small text-muted">Transaction Reference</label>
+                                        <input type="text" name="payment_reference" value="{{ old('payment_reference') }}"
+                                               class="form-control">
+                                    </div>
+
+                                    <label class="form-label small text-muted">Amount Received</label>
+                                    <input type="number" step="0.01" min="0" name="amount_paid" id="amount-paid"
+                                           value="{{ old('amount_paid') }}" class="form-control mb-3" required>
+
+                                    <div class="alert alert-info d-flex justify-content-between align-items-center" id="change-box">
+                                        <span>Change Due</span>
+                                        <strong id="change-due">0.00</strong>
+                                    </div>
+
+                                    <button type="submit" id="submit-btn" class="btn btn-primary w-100 py-2" disabled>
+                                        <i class="fa fa-check"></i> Record Sale &amp; Collect Payment
+                                    </button>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </form>
+
+        @endif
 
     </div>
 
     <script>
         (function () {
-            const qtyInputs = document.querySelectorAll('.qty-input');
+            const serviceSelect = document.getElementById('service-select');
+            const qtyInput = document.getElementById('service-qty');
+            const addBtn = document.getElementById('add-service-btn');
+            const cartBody = document.getElementById('cart-body');
+            const cartEmptyRow = document.getElementById('cart-empty-row');
+            const cartInputs = document.getElementById('cart-inputs');
             const grandTotalEl = document.getElementById('grand-total');
             const amountPaidEl = document.getElementById('amount-paid');
             const changeDueEl = document.getElementById('change-due');
             const changeBox = document.getElementById('change-box');
             const paymentMethod = document.getElementById('payment-method');
             const referenceField = document.getElementById('reference-field');
+            const submitBtn = document.getElementById('submit-btn');
 
-            function recalc() {
+            // id -> { name, price, qty }
+            const cart = {};
+
+            function money(n) {
+                return (Math.round(n * 100) / 100).toFixed(2);
+            }
+
+            function render() {
+                const ids = Object.keys(cart);
+                cartBody.innerHTML = '';
+                cartInputs.innerHTML = '';
+
+                if (ids.length === 0) {
+                    cartBody.appendChild(cartEmptyRow);
+                    submitBtn.disabled = true;
+                } else {
+                    submitBtn.disabled = false;
+                }
+
                 let total = 0;
-                qtyInputs.forEach(function (input) {
-                    const price = parseFloat(input.dataset.price) || 0;
-                    const qty = parseInt(input.value) || 0;
-                    const lineTotal = price * qty;
+
+                ids.forEach(function (id) {
+                    const item = cart[id];
+                    const lineTotal = item.price * item.qty;
                     total += lineTotal;
-                    const lineEl = document.querySelector('.line-total[data-id="' + input.name.match(/\d+/)[0] + '"]');
-                    if (lineEl) {
-                        lineEl.textContent = lineTotal.toFixed(2);
-                    }
+
+                    const row = document.createElement('tr');
+                    row.innerHTML =
+                        '<td>' + item.name + '<div class="small text-muted">' + money(item.price) + ' each</div></td>' +
+                        '<td class="text-center">' +
+                            '<input type="number" min="1" step="1" class="form-control form-control-sm text-center cart-qty" style="width:70px; margin:0 auto;" data-id="' + id + '" value="' + item.qty + '">' +
+                        '</td>' +
+                        '<td class="text-end">' + money(lineTotal) + '</td>' +
+                        '<td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger remove-btn" data-id="' + id + '"><i class="fa fa-trash"></i></button></td>';
+                    cartBody.appendChild(row);
+
+                    const hidden = document.createElement('input');
+                    hidden.type = 'hidden';
+                    hidden.name = 'qty[' + id + ']';
+                    hidden.value = item.qty;
+                    cartInputs.appendChild(hidden);
                 });
-                grandTotalEl.textContent = total.toFixed(2);
+
+                grandTotalEl.textContent = money(total);
                 updateChange(total);
+
+                cartBody.querySelectorAll('.cart-qty').forEach(function (input) {
+                    input.addEventListener('input', function () {
+                        const id = this.dataset.id;
+                        const qty = parseInt(this.value) || 0;
+                        if (qty <= 0) {
+                            delete cart[id];
+                        } else {
+                            cart[id].qty = qty;
+                        }
+                        render();
+                    });
+                });
+
+                cartBody.querySelectorAll('.remove-btn').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        delete cart[this.dataset.id];
+                        render();
+                    });
+                });
             }
 
             function updateChange(total) {
                 const paid = parseFloat(amountPaidEl.value) || 0;
                 const change = paid - total;
-                changeDueEl.textContent = Math.max(change, 0).toFixed(2);
+                changeDueEl.textContent = money(Math.max(change, 0));
                 changeBox.classList.remove('alert-info', 'alert-warning');
                 changeBox.classList.add(change < 0 ? 'alert-warning' : 'alert-info');
             }
@@ -160,16 +245,39 @@
                 referenceField.style.display = paymentMethod.value === 'cash' ? 'none' : 'block';
             }
 
-            qtyInputs.forEach(function (input) {
-                input.addEventListener('input', recalc);
+            addBtn.addEventListener('click', function () {
+                const option = serviceSelect.options[serviceSelect.selectedIndex];
+                const id = serviceSelect.value;
+                const qty = parseInt(qtyInput.value) || 0;
+
+                if (!id || qty <= 0) {
+                    return;
+                }
+
+                if (cart[id]) {
+                    cart[id].qty += qty;
+                } else {
+                    cart[id] = {
+                        name: option.dataset.name,
+                        price: parseFloat(option.dataset.price),
+                        qty: qty,
+                    };
+                }
+
+                serviceSelect.value = '';
+                qtyInput.value = 1;
+                render();
             });
+
             amountPaidEl.addEventListener('input', function () {
-                updateChange(parseFloat(grandTotalEl.textContent) || 0);
+                const total = parseFloat(grandTotalEl.textContent) || 0;
+                updateChange(total);
             });
+
             paymentMethod.addEventListener('change', toggleReference);
 
-            recalc();
             toggleReference();
+            render();
         })();
     </script>
 

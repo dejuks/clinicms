@@ -32,6 +32,7 @@
                         <option>consultation</option>
                         <option>radiology</option>
                         <option>procedure</option>
+                        <option value="quick_service">quick_service (counter service, no card needed)</option>
                         <option>other</option>
 
                     </select>
