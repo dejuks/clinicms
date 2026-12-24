@@ -177,21 +177,21 @@
 
                                     <div class="fw-semibold">
 
-                                        {{ $order->patient->first_name }}
-                                        {{ $order->patient->middle_name }} {{ $order->patient->last_name }}
+                                        {{ $order->patient?->first_name }}
+                                        {{ $order->patient?->middle_name }} {{ $order->patient?->last_name }}
 
                                     </div>
 
                                     <small class="text-muted">
 
                                         Card:
-                                        {{ $order->patient->patient_code }}
+                                        {{ $order->patient?->patient_code }}
 
                                     </small>
 
                                 </td>
-                                <td>{{ $order->patient->age ?? '-' }}</td>
-                                <td>{{ $order->patient->gender ?? '-' }}</td>
+                                <td>{{ $order->patient?->age ?? '-' }}</td>
+                                <td>{{ $order->patient?->gender ?? '-' }}</td>
 
 
                                 <!-- DOCTOR -->

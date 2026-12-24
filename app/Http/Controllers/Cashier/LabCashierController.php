@@ -17,13 +17,18 @@ class LabCashierController extends Controller
             'items.labTest.service'
         ])
 
+            // skip orders whose patient was deleted (would crash the page)
+            ->whereHas('patient')
+
             // SEARCH
             ->when($request->search, function ($query) use ($request) {
 
                 $query->whereHas('patient', function ($q) use ($request) {
 
                     $q->where('first_name', 'like', '%' . $request->search . '%')
+                        ->orWhere('middle_name', 'like', '%' . $request->search . '%')
                         ->orWhere('last_name', 'like', '%' . $request->search . '%')
+                        ->orWhere('phone', 'like', '%' . $request->search . '%')
                         ->orWhere('patient_code', 'like', '%' . $request->search . '%');
 
                 });
