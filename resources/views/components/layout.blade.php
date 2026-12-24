@@ -26,6 +26,35 @@
             opacity: 0.65;
             font-weight: 400;
         }
+        /* PRINT: on every page (receipts, invoices, reports) print only the content -
+           no menu, top bar, buttons or pop-ups - full page width, in colour. */
+        @media print {
+            @page { size: A4; margin: 12mm; }
+            html, body { background: #fff !important; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            .header, .sidebar, #sidebar, .sidebar-overlay, .mobile_btn, #toggle_btn,
+            #notif-toasts, .btn, button, .no-print, .pagination, .alert .btn {
+                display: none !important;
+            }
+            .main-wrapper, .page-wrapper, .page-wrapper > .content {
+                margin: 0 !important; padding: 0 !important; left: 0 !important;
+                width: 100% !important; min-height: 0 !important;
+            }
+            .container, .container-fluid { max-width: 100% !important; width: 100% !important; padding: 0 !important; margin: 0 !important; }
+            .card { box-shadow: none !important; max-width: 100% !important; width: 100% !important; margin: 0 !important; }
+            .card-body { padding: 0 !important; }
+            .row { display: flex !important; flex-wrap: wrap !important; }
+            .col-md-4 { flex: 0 0 33.333% !important; max-width: 33.333% !important; }
+            .col-md-6 { flex: 0 0 50% !important; max-width: 50% !important; }
+            .col-md-8 { flex: 0 0 66.666% !important; max-width: 66.666% !important; }
+            .text-md-end { text-align: right !important; }
+            .text-end { text-align: right !important; }
+            body { font-size: 13pt !important; }
+            table { width: 100% !important; }
+            a { text-decoration: none !important; color: inherit !important; }
+            a[href]:after { content: none !important; }
+            tr, .card { page-break-inside: avoid; }
+        }
     </style>
 </head>
 
