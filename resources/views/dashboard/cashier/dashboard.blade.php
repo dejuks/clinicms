@@ -212,8 +212,8 @@
                                     <td>{{ $inv->invoice_number }}</td>
 
                                     <td>
-                                        {{ $inv->patient->first_name ?? '' }}
-                                        {{ $inv->patient->middle_name ?? '' }} {{ $inv->patient->last_name ?? '' }}
+                                        {{ $inv->patient?->first_name ?? '' }}
+                                        {{ $inv->patient?->middle_name ?? '' }} {{ $inv->patient?->last_name ?? '' }}
                                     </td>
 
                                     <td>

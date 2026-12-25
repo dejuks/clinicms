@@ -25,9 +25,9 @@ bg-primary text-white">
 
                             <h5>
 
-                                {{ $encounter->patient->first_name }}
+                                {{ $encounter->patient?->first_name }}
 
-                                {{ $encounter->patient->middle_name }} {{ $encounter->patient->last_name }}
+                                {{ $encounter->patient?->middle_name }} {{ $encounter->patient?->last_name }}
 
                             </h5>
 

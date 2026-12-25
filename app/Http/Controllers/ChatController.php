@@ -45,7 +45,7 @@ class ChatController extends Controller
             ->where('status', 1)
             ->orderBy('first_name')
             ->get()
-            ->groupBy(fn ($u) => $u->role->name);
+            ->groupBy(fn ($u) => $u->role?->name ?? 'other');
     }
 
     /*

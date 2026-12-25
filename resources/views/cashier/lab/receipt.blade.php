@@ -52,7 +52,7 @@
 
                         <p>
 
-                            {{ $labRequest->doctor->name }}
+                            {{ $labRequest->doctor?->name }}
 
                         </p>
 
@@ -84,7 +84,7 @@
 
                             <td>
 
-                                {{ $item->labTest->name }}
+                                {{ $item->labTest?->name }}
 
                             </td>
 

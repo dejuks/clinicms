@@ -15,7 +15,7 @@ class NurseOrderController extends Controller
     */
     public function index(Request $request)
     {
-        $orders = OrderSheet::with([
+        $orders = OrderSheet::whereHas('encounter.patient')->with([
             'encounter.patient',
             'doctor',
             'nurse'

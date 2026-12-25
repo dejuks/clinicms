@@ -19,7 +19,7 @@
                     <div class="main-display">
                         <div class="display-header">
                             <i class="fas fa-heartbeat"></i>
-                            <span>{{$record->patient->first_name}} /PATIENT VITALS PANEL</span>
+                            <span>{{$record->patient?->first_name}} /PATIENT VITALS PANEL</span>
                             <i class="fas fa-check-circle" style="color: #10b981;"></i>
                         </div>
 

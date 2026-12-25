@@ -11,7 +11,7 @@ class MedicationCashierController extends Controller
 {
     public function index(Request $request)
     {
-        $orders = MedicationRequest::with([
+        $orders = MedicationRequest::whereHas('patient')->with([
 
             'patient',
             'doctor',

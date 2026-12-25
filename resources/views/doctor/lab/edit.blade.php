@@ -58,9 +58,9 @@ Patient Name
 
 <div class="fw-bold fs-5">
 
-{{ $labRequest->patient->first_name ?? '' }}
+{{ $labRequest->patient?->first_name ?? '' }}
 
-{{ $labRequest->patient->middle_name ?? '' }} {{ $labRequest->patient->last_name ?? '' }}
+{{ $labRequest->patient?->middle_name ?? '' }} {{ $labRequest->patient?->last_name ?? '' }}
 
 </div>
 
@@ -78,7 +78,7 @@ Age
 
 <div class="fw-bold">
 
-{{ $labRequest->patient->age ?? '-' }}
+{{ $labRequest->patient?->age ?? '-' }}
 
 </div>
 
@@ -97,7 +97,7 @@ Gender
 
 <div class="fw-bold">
 
-{{ $labRequest->patient->gender ?? '-' }}
+{{ $labRequest->patient?->gender ?? '-' }}
 
 </div>
 
@@ -116,7 +116,7 @@ Card No
 
 <div class="fw-bold">
 
-{{ $labRequest->patient->patient_code ?? '-' }}
+{{ $labRequest->patient?->patient_code ?? '-' }}
 
 </div>
 

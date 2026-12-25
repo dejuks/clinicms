@@ -39,9 +39,9 @@
 
                             <strong>Name:</strong>
 
-                            {{ $order->encounter->patient->first_name }}
+                            {{ $order->encounter?->patient?->first_name }}
 
-                            {{ $order->encounter->patient->middle_name }} {{ $order->encounter->patient->last_name }}
+                            {{ $order->encounter?->patient?->middle_name }} {{ $order->encounter?->patient?->last_name }}
 
                         </p>
 
@@ -49,7 +49,7 @@
 
                             <strong>Patient ID:</strong>
 
-                            {{ $order->encounter->patient->id }}
+                            {{ $order->encounter?->patient?->id }}
 
                         </p>
 
@@ -78,8 +78,8 @@
                             <strong>Doctor:</strong>
 
                             Dr.
-                            {{ $order->doctor->first_name }}
-                            {{ $order->doctor->last_name }}
+                            {{ $order->doctor?->first_name }}
+                            {{ $order->doctor?->last_name }}
 
                         </p>
 

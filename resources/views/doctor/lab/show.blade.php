@@ -21,9 +21,9 @@ bg-success text-white">
 
                     Patient:
 
-                    {{ $labRequest->patient->first_name }}
+                    {{ $labRequest->patient?->first_name }}
 
-                    {{ $labRequest->patient->middle_name }} {{ $labRequest->patient->last_name }}
+                    {{ $labRequest->patient?->middle_name }} {{ $labRequest->patient?->last_name }}
 
                 </h5>
 
@@ -44,7 +44,7 @@ bg-success text-white">
 
                         <li>
 
-                            {{ $item->labTest->name }}
+                            {{ $item->labTest?->name }}
 
                         </li>
 

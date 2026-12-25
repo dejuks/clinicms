@@ -165,17 +165,17 @@
                             <tr>
 
                                 <td>
-                                    {{ $request->patient->first_name }}
-                                    {{ $request->patient->middle_name }} {{ $request->patient->last_name }}
+                                    {{ $request->patient?->first_name }}
+                                    {{ $request->patient?->middle_name }} {{ $request->patient?->last_name }}
                                     <small class="text-muted d-block">{{ optional($request->patient)->patient_code }}{{ optional($request->patient)->phone ? ' · ' . optional($request->patient)->phone : '' }}</small>
                                 </td>
-                                <td>{{ $request->patient->age ?? '-' }}</td>
-                                <td>{{ $request->patient->gender ?? '-' }}</td>
+                                <td>{{ $request->patient?->age ?? '-' }}</td>
+                                <td>{{ $request->patient?->gender ?? '-' }}</td>
 
                                 <td>
                                     @foreach($request->items as $item)
                                         <span class="badge bg-light text-dark border">
-                                            {{ $item->labTest->name }}
+                                            {{ $item->labTest?->name }}
                                         </span>
                                     @endforeach
                                 </td>

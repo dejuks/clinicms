@@ -14,7 +14,7 @@ class MedicationRequestController extends Controller
 {
     public function index(Request $request)
     {
-        $requests = MedicationRequest::with([
+        $requests = MedicationRequest::whereHas('patient')->with([
 
             'patient',
             'doctor',

@@ -76,9 +76,9 @@
 
                             <td>{{ $test->name }}</td>
 
-                            <td>{{ $test->category->name }}</td>
+                            <td>{{ $test->category?->name }}</td>
 
-                            <td>{{ $test->service->name }}</td>
+                            <td>{{ $test->service?->name }}</td>
 
                             <td>{{ $test->price }} ETB</td>
 

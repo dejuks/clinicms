@@ -383,16 +383,16 @@
                                 @if($encounter->history)
                                     <div class="row">
                                         @foreach($historyFields as $field => $label)
-                                            @if(filled($encounter->history->$field))
+                                            @if(filled($encounter->history?->$field))
                                                 <div class="col-md-6 mb-2">
                                                     <div class="small text-muted">{{ $label }}</div>
-                                                    <div>{!! nl2br(e($encounter->history->$field)) !!}</div>
+                                                    <div>{!! nl2br(e($encounter->history?->$field)) !!}</div>
                                                 </div>
                                             @endif
                                         @endforeach
                                     </div>
                                     <small class="text-muted">
-                                        Last saved {{ $encounter->history->updated_at?->timezone('Africa/Addis_Ababa')->format('d M Y H:i') }}
+                                        Last saved {{ $encounter->history?->updated_at?->timezone('Africa/Addis_Ababa')->format('d M Y H:i') }}
                                     </small>
                                 @else
                                     <div class="text-muted small">No history written for this visit yet.</div>
@@ -970,7 +970,7 @@
 
 
 
-                                                        {!! nl2br(e($lab->result->result)) !!}
+                                                        {!! nl2br(e($lab->result?->result)) !!}
 
 
 
@@ -981,7 +981,7 @@
 
                                                             Completed:
 
-                                                            {{ $lab->result->created_at->format('d M Y') }}
+                                                            {{ $lab->result?->created_at->format('d M Y') }}
 
 
                                                         </small>

@@ -60,7 +60,7 @@
 
                                     <span class="badge bg-success">
 
-                                        {{ ucfirst($user->role->name) }}
+                                        {{ ucfirst($user->role?->name) }}
 
                                     </span>
 

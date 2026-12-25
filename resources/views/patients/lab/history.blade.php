@@ -79,7 +79,7 @@
                                 <td>
 
                                     Dr.
-                                    {{ $order->doctor->first_name }}
+                                    {{ $order->doctor?->first_name }}
 
                                 </td>
 

@@ -64,12 +64,12 @@ justify-content-between">
                         <tr>
 
                             <td>
-                                {{ $visit->patient->first_name }}
-                                {{ $visit->patient->middle_name }} {{ $visit->patient->last_name }}
+                                {{ $visit->patient?->first_name }}
+                                {{ $visit->patient?->middle_name }} {{ $visit->patient?->last_name }}
                             </td>
 
                             <td>
-                                Dr. {{ $visit->doctor->first_name }}
+                                Dr. {{ $visit->doctor?->first_name }}
                             </td>
 
                             <td>

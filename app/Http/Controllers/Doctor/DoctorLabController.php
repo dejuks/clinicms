@@ -31,7 +31,7 @@ class DoctorLabController extends Controller
             try { $to = \Carbon\Carbon::parse($request->to, $tz)->endOfDay(); } catch (\Throwable $e) {}
         }
 
-        $requests = LabRequest::with([
+        $requests = LabRequest::whereHas('patient')->with([
             'patient',
             'doctor',
             'items.labTest',

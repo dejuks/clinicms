@@ -13,7 +13,7 @@ class LabController extends Controller
 {
     public function index(Request $request)
     {
-        $orders = LabRequest::with([
+        $orders = LabRequest::whereHas('patient')->with([
             'patient',
             'doctor',
             'items.labTest'

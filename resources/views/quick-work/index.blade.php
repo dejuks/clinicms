@@ -76,8 +76,8 @@
                             <td>
                                 @foreach($inv->items as $item)
                                     <span class="qw-svc {{ $item->done_at ? 'done' : '' }}">
-                                        {{ $item->service->name }}@if($item->quantity > 1) &times;{{ $item->quantity }}@endif
-                                        @if($role === 'admin')<small>({{ $item->service->servedByRole() === 'laboratory' ? 'Lab' : 'Nurse' }})</small>@endif
+                                        {{ $item->service?->name }}@if($item->quantity > 1) &times;{{ $item->quantity }}@endif
+                                        @if($role === 'admin')<small>({{ $item->service?->servedByRole() === 'laboratory' ? 'Lab' : 'Nurse' }})</small>@endif
                                     </span>
                                 @endforeach
                             </td>
@@ -91,7 +91,7 @@
                                     @if($doneItem)
                                         <div><small class="text-muted">
                                             {{ $doneItem->done_at->copy()->timezone('Africa/Addis_Ababa')->format('d M H:i') }}
-                                            @if($doneItem->doneBy) &middot; {{ $doneItem->doneBy->first_name }} @endif
+                                            @if($doneItem->doneBy) &middot; {{ $doneItem->doneBy?->first_name }} @endif
                                         </small></div>
                                     @endif
                                 @endif

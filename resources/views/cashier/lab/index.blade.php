@@ -199,7 +199,7 @@
                                 <td>
 
                                     Dr.
-                                    {{ $order->doctor->first_name }}
+                                    {{ $order->doctor?->first_name }}
 
                                 </td>
 
@@ -218,7 +218,7 @@
                                                 class="badge bg-light text-dark border"
                                             >
 
-                                                {{ $item->labTest->name }}
+                                                {{ $item->labTest?->name }}
 
                                             </span>
 

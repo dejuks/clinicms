@@ -20,9 +20,9 @@
 
                     Patient:
 
-                    {{ $encounter->patient->first_name }}
+                    {{ $encounter->patient?->first_name }}
 
-                    {{ $encounter->patient->middle_name }} {{ $encounter->patient->last_name }}
+                    {{ $encounter->patient?->middle_name }} {{ $encounter->patient?->last_name }}
 
                 </h5>
 
@@ -34,7 +34,7 @@
 
                     Dr.
 
-                    {{ $encounter->doctor->first_name }}
+                    {{ $encounter->doctor?->first_name }}
 
                 </p>
 

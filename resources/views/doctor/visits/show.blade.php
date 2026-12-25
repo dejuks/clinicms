@@ -64,9 +64,9 @@
 
                         <div>
 
-                            {{ $visit->patient->first_name }}
+                            {{ $visit->patient?->first_name }}
 
-                            {{ $visit->patient->middle_name }} {{ $visit->patient->last_name }}
+                            {{ $visit->patient?->middle_name }} {{ $visit->patient?->last_name }}
 
                         </div>
 
@@ -79,7 +79,7 @@
                         <div>
 
                             Dr.
-                            {{ $visit->doctor->first_name }}
+                            {{ $visit->doctor?->first_name }}
 
                         </div>
 

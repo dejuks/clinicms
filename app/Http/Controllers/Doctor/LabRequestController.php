@@ -18,7 +18,7 @@ class LabRequestController extends Controller
     public function index()
     {
 
-        $requests = LabRequest::with([
+        $requests = LabRequest::whereHas('patient')->with([
 
             'patient',
             'doctor',

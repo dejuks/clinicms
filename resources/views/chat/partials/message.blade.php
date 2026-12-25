@@ -14,7 +14,7 @@
         <div class="chat-bubble">
             @unless($mine)
                 <div class="chat-author" style="color: {{ $roleColors[$role] ?? '#555' }}">
-                    {{ $m->user->first_name }} {{ $m->user->last_name }}
+                    {{ $m->user?->first_name }} {{ $m->user?->last_name }}
                     <small class="text-muted">({{ $role === 'laboratory' ? 'Lab' : ucfirst((string) $role) }})</small>
                 </div>
             @endunless
@@ -22,11 +22,11 @@
             @if($m->labRequest)
                 <div class="chat-ref">
                     <i class="fa fa-flask"></i>
-                    Lab request #{{ $m->labRequest->id }}
-                    @if($m->patient) &middot; {{ $m->patient->first_name }} {{ $m->patient->middle_name }} {{ $m->patient->last_name }} @endif
-                    &middot; <span class="badge bg-secondary">{{ ucfirst($m->labRequest->status) }}</span>
+                    Lab request #{{ $m->labRequest?->id }}
+                    @if($m->patient) &middot; {{ $m->patient?->first_name }} {{ $m->patient?->middle_name }} {{ $m->patient?->last_name }} @endif
+                    &middot; <span class="badge bg-secondary">{{ ucfirst($m->labRequest?->status) }}</span>
                     <div class="chat-ref-items">
-                        @foreach($m->labRequest->items as $item)
+                        @foreach($m->labRequest?->items as $item)
                             <div>
                                 <strong>{{ optional($item->labTest)->name }}:</strong>
                                 {{ \Illuminate\Support\Str::limit(optional($item->laboratoryResult)->result ?? $item->result ?? 'no result yet', 120) }}
@@ -37,7 +37,7 @@
             @elseif($m->patient)
                 <div class="chat-ref">
                     <i class="fa fa-user"></i>
-                    {{ $m->patient->first_name }} {{ $m->patient->middle_name }} {{ $m->patient->last_name }} ({{ $m->patient->patient_code }})
+                    {{ $m->patient?->first_name }} {{ $m->patient?->middle_name }} {{ $m->patient?->last_name }} ({{ $m->patient?->patient_code }})
                 </div>
             @endif
 

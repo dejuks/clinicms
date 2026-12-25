@@ -251,7 +251,7 @@
                                             <small class="text-muted">
 
                                                 By:
-                                                {{ $latestRecord->user->username ?? 'Nurse' }}
+                                                {{ $latestRecord->user?->username ?? 'Nurse' }}
 
                                             </small>
 

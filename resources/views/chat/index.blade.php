@@ -157,7 +157,7 @@
                         <div class="chat-preview">
                             @if($last)
                                 @if($last->user)
-                                    <strong>{{ $last->user_id === $me ? 'You' : $last->user->first_name }}:</strong>
+                                    <strong>{{ $last->user_id === $me ? 'You' : $last->user?->first_name }}:</strong>
                                 @endif
                                 {{ \Illuminate\Support\Str::limit($last->body ?: ($last->lab_request_id ? 'shared a lab result' : 'sent a file'), 90) }}
                             @else

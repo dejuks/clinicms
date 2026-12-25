@@ -86,13 +86,13 @@
 
                             <p class="mb-1">
                                 <strong>Name:</strong>
-                                {{ $invoice->patient->first_name ?? '' }}
-                                {{ $invoice->patient->middle_name ?? '' }} {{ $invoice->patient->last_name ?? '' }}
+                                {{ $invoice->patient?->first_name ?? '' }}
+                                {{ $invoice->patient?->middle_name ?? '' }} {{ $invoice->patient?->last_name ?? '' }}
                             </p>
 
                             <p class="mb-0">
                                 <strong>Patient ID:</strong>
-                                {{ $invoice->patient->patient_code ?? '-' }}
+                                {{ $invoice->patient?->patient_code ?? '-' }}
                             </p>
 
                         </div>
@@ -118,7 +118,7 @@
 
                                     <tr>
                                         <td>{{ $key + 1 }}</td>
-                                        <td>{{ $item->service->name ?? 'N/A' }}</td>
+                                        <td>{{ $item->service?->name ?? 'N/A' }}</td>
                                         <td>{{ $item->quantity }}</td>
                                         <td>ETB {{ number_format($item->unit_price, 2) }}</td>
                                         <td class="fw-bold text-success">

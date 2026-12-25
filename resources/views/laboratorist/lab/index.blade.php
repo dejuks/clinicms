@@ -169,20 +169,20 @@
 
                                     <div class="fw-bold">
 
-                                        {{ $order->patient->first_name }}
-                                        {{ $order->patient->middle_name }} {{ $order->patient->last_name }}
+                                        {{ $order->patient?->first_name }}
+                                        {{ $order->patient?->middle_name }} {{ $order->patient?->last_name }}
 
                                     </div>
 
                                     <small class="text-muted">
 
-                                        {{ $order->patient->patient_code }}
+                                        {{ $order->patient?->patient_code }}
 
                                     </small>
 
                                 </td>
-                                <td>{{ $order->patient->age ?? '-' }}</td>
-                                <td>{{ $order->patient->gender ?? '-' }}</td>
+                                <td>{{ $order->patient?->age ?? '-' }}</td>
+                                <td>{{ $order->patient?->gender ?? '-' }}</td>
 
 
                                 <!-- DOCTOR -->
@@ -190,7 +190,7 @@
                                 <td>
 
                                     Dr.
-                                    {{ $order->doctor->first_name }}
+                                    {{ $order->doctor?->first_name }}
 
                                 </td>
 
@@ -205,7 +205,7 @@
                                             class="badge bg-light text-dark border mb-1"
                                         >
 
-                                        {{ $item->labTest->name }}
+                                        {{ $item->labTest?->name }}
 
                                     </span>
 

@@ -297,7 +297,7 @@ class DashboardController extends Controller
 
         // Recent Pending Labs  ← ADD THIS
 
-        $recentLabs = LabRequest::with('patient')
+        $recentLabs = LabRequest::whereHas('patient')->with('patient')
             ->where('doctor_id', $doctorId)
             ->where('status', 'pending')
             ->latest()
@@ -368,7 +368,7 @@ class DashboardController extends Controller
         |--------------------------------------------------------------------------
         */
 
-        $recentRequests = LabRequest::with([
+        $recentRequests = LabRequest::whereHas('patient')->with([
             'patient',
             'doctor'
         ])
@@ -410,7 +410,7 @@ class DashboardController extends Controller
             'minimum_stock'
         )->count();
 
-        $recentOrders = \App\Models\MedicationRequest::with([
+        $recentOrders = \App\Models\MedicationRequest::whereHas('patient')->with([
             'patient',
             'doctor',
         ])

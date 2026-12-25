@@ -17,15 +17,15 @@
                     <tr>
                         <th>Patient</th>
                         <td>
-                            {{ $order->encounter->patient->first_name }}
-                            {{ $order->encounter->patient->middle_name }} {{ $order->encounter->patient->last_name }}
+                            {{ $order->encounter?->patient?->first_name }}
+                            {{ $order->encounter?->patient?->middle_name }} {{ $order->encounter?->patient?->last_name }}
                         </td>
                     </tr>
 
                     <tr>
                         <th>Doctor</th>
                         <td>
-                            Dr. {{ $order->doctor->first_name }}
+                            Dr. {{ $order->doctor?->first_name }}
                         </td>
                     </tr>
 

@@ -34,9 +34,9 @@
 
                         <h3 class="fw-bold mb-1">
 
-                            {{ $encounter->patient->first_name }}
-                            {{ $encounter->patient->middle_name }}
-                            {{ $encounter->patient->last_name }}
+                            {{ $encounter->patient?->first_name }}
+                            {{ $encounter->patient?->middle_name }}
+                            {{ $encounter->patient?->last_name }}
 
                         </h3>
 
@@ -67,7 +67,7 @@
                         <div>
 
                             Patient Code:
-                            {{ $encounter->patient->patient_code }}
+                            {{ $encounter->patient?->patient_code }}
 
                         </div>
 

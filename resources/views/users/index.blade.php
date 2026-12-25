@@ -126,7 +126,7 @@
 
                                 <span class="badge bg-light text-primary px-3 py-2 rounded-pill">
 
-                                    {{ $user->role->name ?? 'N/A' }}
+                                    {{ $user->role?->name ?? 'N/A' }}
 
                                 </span>
 
