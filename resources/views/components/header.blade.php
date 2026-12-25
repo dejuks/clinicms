@@ -242,6 +242,12 @@
                         playNotifSound(); // once per batch, however many arrived
                         d.new.slice().reverse().forEach(function (n) { showToast(n); });
                         flashTitle(d.count);
+                        // Android app (Flutter): also show a phone notification for each new one
+                        if (window.flutter_inappwebview && window.flutter_inappwebview.callHandler) {
+                            d.new.forEach(function (n) {
+                                window.flutter_inappwebview.callHandler('notify', n.title || 'Niyana Clinic', n.text || '', n.url || '');
+                            });
+                        }
                     }
                     if (d.latest_id > lastId) lastId = d.latest_id;
                 })
