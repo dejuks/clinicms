@@ -63,4 +63,10 @@ class Invoice extends Model
     {
         return $this->belongsTo(Patient::class);
     }
+
+    /** cashier who took the payment */
+    public function paidBy()
+    {
+        return $this->belongsTo(User::class, 'paid_by');
+    }
 }

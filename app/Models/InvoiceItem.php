@@ -19,7 +19,20 @@ class InvoiceItem extends Model
         'total',
 
         'note',
+
+        'done_at',
+
+        'done_by',
     ];
+
+    protected $casts = [
+        'done_at' => 'datetime',
+    ];
+
+    public function doneBy()
+    {
+        return $this->belongsTo(User::class, 'done_by');
+    }
 
     /*
     |--------------------------------------------------------------------------

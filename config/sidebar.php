@@ -98,6 +98,11 @@ return [
                 'route' => 'nurse.patients',
             ],
             [
+                'label' => 'Quick Services',
+                'icon' => 'fa fa-bolt',
+                'route' => 'quick-work.index',
+            ],
+            [
                 'label' => 'Messages',
                 'icon' => 'fa fa-comments',
                 'route' => 'chat.index',
@@ -162,6 +167,11 @@ return [
                 'label' => 'Patients',
                 'icon' => 'fa fa-flask',
                 'route' => 'laboratorist.lab.index',
+            ],
+            [
+                'label' => 'Quick Services',
+                'icon' => 'fa fa-bolt',
+                'route' => 'quick-work.index',
             ],
             [
                 'label' => 'Messages',

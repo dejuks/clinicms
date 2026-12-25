@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Cashier;
 
+use App\Helpers\NotificationHelper;
 use App\Http\Controllers\Controller;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
@@ -118,11 +119,99 @@ class QuickServiceController extends Controller
             return $invoice;
         });
 
+        $this->notifyStaff($invoice);
+
         $change = $request->amount_paid - $total;
 
         return redirect()
             ->route('cashier.quick-services.receipt', $invoice->id)
             ->with('success', 'Sale recorded. Change due: ' . number_format(max($change, 0), 2));
+    }
+
+    /**
+     * After payment, tell the nurse and/or the lab (whoever does each service),
+     * so the customer no longer has to walk over and explain it.
+     */
+    private function notifyStaff(Invoice $invoice): void
+    {
+        $invoice->load('items.service');
+        $who = $invoice->walk_in_name ?: 'Walk-in customer';
+
+        $invoice->items
+            ->filter(fn ($item) => $item->service)
+            ->groupBy(fn ($item) => $item->service->servedByRole())
+            ->each(function ($items, $role) use ($invoice, $who) {
+                $list = $items->map(fn ($i) => $i->service->name . ($i->quantity > 1 ? ' x' . $i->quantity : ''))->implode(', ');
+
+                NotificationHelper::sendToRole(
+                    $role,
+                    'Quick Service Paid',
+                    $who . ' paid for: ' . $list . ' (' . $invoice->invoice_number . ')',
+                    route('quick-work.index', ['invoice' => $invoice->id])
+                );
+            });
+    }
+
+    /** Nurse / lab: counter services paid at the cashier that they must do. */
+    public function work(Request $request)
+    {
+        $role = getRoleName();
+        abort_unless(in_array($role, ['nurse', 'laboratory', 'admin'], true), 403);
+
+        $tab = in_array($request->tab, ['waiting', 'done', 'all'], true) ? $request->tab : 'waiting';
+
+        $mine = fn ($item) => $item->service && ($role === 'admin' || $item->service->servedByRole() === $role);
+
+        $invoices = Invoice::with(['items.service', 'items.doneBy', 'paidBy'])
+            ->where('source', 'quick_service')
+            ->when($request->search, function ($q) use ($request) {
+                $q->where(function ($q) use ($request) {
+                    $q->where('walk_in_name', 'like', '%' . $request->search . '%')
+                        ->orWhere('invoice_number', 'like', '%' . $request->search . '%');
+                });
+            })
+            ->when($tab === 'waiting', fn ($q) => $q->whereHas('items', fn ($i) => $i->whereNull('done_at')))
+            ->when($tab === 'done', fn ($q) => $q->where('created_at', '>=', now()->subDays(30)))
+            ->orderBy('created_at', $tab === 'waiting' ? 'asc' : 'desc') // waiting: first come, first served
+            ->limit(300)
+            ->get()
+            ->map(function ($inv) use ($mine) {
+                $inv->setRelation('items', $inv->items->filter($mine)->values());
+                $inv->my_waiting = $inv->items->whereNull('done_at')->count();
+
+                return $inv;
+            })
+            ->filter(fn ($inv) => $inv->items->isNotEmpty())
+            ->filter(fn ($inv) => match ($tab) {
+                'waiting' => $inv->my_waiting > 0,
+                'done' => $inv->my_waiting === 0,
+                default => true,
+            })
+            ->values();
+
+        $waitingCount = $tab === 'waiting' ? $invoices->count() : null;
+
+        return view('quick-work.index', compact('invoices', 'tab', 'role', 'waitingCount'));
+    }
+
+    /** Nurse / lab marks their part of a counter-service sale as done. */
+    public function markDone(Invoice $invoice)
+    {
+        $role = getRoleName();
+        abort_unless(in_array($role, ['nurse', 'laboratory', 'admin'], true), 403);
+        abort_unless($invoice->source === 'quick_service', 404);
+
+        $count = 0;
+        foreach ($invoice->items()->with('service')->whereNull('done_at')->get() as $item) {
+            if ($item->service && ($role === 'admin' || $item->service->servedByRole() === $role)) {
+                $item->update(['done_at' => now(), 'done_by' => auth()->id()]);
+                $count++;
+            }
+        }
+
+        return back()->with('success', $count
+            ? 'Marked as done: ' . ($invoice->walk_in_name ?: 'Walk-in customer') . ' (' . $invoice->invoice_number . ')'
+            : 'Nothing left to do for this sale.');
     }
 
     public function receipt(Invoice $invoice)

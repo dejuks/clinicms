@@ -36,7 +36,8 @@ class ServiceController extends Controller
         $request->validate([
             'name' => 'required',
             'category' => 'required',
-            'price' => 'required|numeric'
+            'price' => 'required|numeric',
+            'served_by' => 'nullable|in:nurse,laboratory',
         ]);
 
         Service::create([
@@ -44,6 +45,9 @@ class ServiceController extends Controller
             'category' => $request->category,
             'price' => $request->price,
             'description' => $request->description,
+            'served_by' => $request->category === 'quick_service'
+                ? ($request->served_by ?: Service::guessServedBy($request->name))
+                : null,
             'is_active' => $request->is_active ? 1 : 0
         ]);
 
@@ -71,7 +75,8 @@ class ServiceController extends Controller
         $request->validate([
             'name' => 'required',
             'category' => 'required',
-            'price' => 'required|numeric'
+            'price' => 'required|numeric',
+            'served_by' => 'nullable|in:nurse,laboratory',
         ]);
 
         $service->update([
@@ -79,6 +84,9 @@ class ServiceController extends Controller
             'category' => $request->category,
             'price' => $request->price,
             'description' => $request->description,
+            'served_by' => $request->category === 'quick_service'
+                ? ($request->served_by ?: Service::guessServedBy($request->name))
+                : null,
             'is_active' => $request->is_active ? 1 : 0
         ]);
 

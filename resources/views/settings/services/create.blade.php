@@ -37,6 +37,25 @@
 
                     </select>
 
+                    {{-- who does this counter service: they get a notification and see it on "Quick Services" --}}
+                    <div id="served-by-box" class="mb-3">
+                        <label class="small fw-bold mb-1">Done by (for quick / counter services)</label>
+                        <select name="served_by" class="form-control">
+                            <option value="">Guess from the name</option>
+                            <option value="nurse" {{ old('served_by')=='nurse'?'selected':'' }}>Nurse</option>
+                            <option value="laboratory" {{ old('served_by')=='laboratory'?'selected':'' }}>Laboratory</option>
+                        </select>
+                        <small class="text-muted">When the cashier sells this service, these staff are notified and see it on their "Quick Services" list.</small>
+                    </div>
+                    <script>
+                        (function () {
+                            var cat = document.querySelector('select[name="category"]'), box = document.getElementById('served-by-box');
+                            function t() { box.style.display = (cat.value === 'quick_service') ? '' : 'none'; }
+                            cat.addEventListener('change', t); t();
+                        })();
+                    </script>
+
+
 
                     <input type="number"
                            step="0.01"

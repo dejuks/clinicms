@@ -1014,6 +1014,10 @@ Route::middleware(['auth'])->group(function () {
 
         });
 
+    // NURSE / LAB: counter services paid at the cashier, to be done
+    Route::get('/quick-work', [QuickServiceController::class, 'work'])->name('quick-work.index');
+    Route::post('/quick-work/{invoice}/done', [QuickServiceController::class, 'markDone'])->name('quick-work.done');
+
     // PHARMACY: dispense medication
     Route::prefix('pharmacy')
         ->name('pharmacy.')
