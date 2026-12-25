@@ -73,9 +73,10 @@ public function welcome(){
             'last_name' => 'required',
             'email' => 'required|email|unique:users,email,' . $id,
             'username' => 'required|unique:users,username,' . $id,
+            'password' => 'nullable|min:6',
         ]);
 
-        $user->update([
+        $data = [
             'role_id' => $request->role_id,
             'first_name' => $request->first_name,
             'last_name' => $request->last_name,
@@ -83,9 +84,18 @@ public function welcome(){
             'phone' => $request->phone,
             'gender' => $request->gender,
             'username' => $request->username,
-        ]);
+        ];
 
-        return redirect()->route('users.index')->with('success', 'User updated successfully');
+        // the new password was ignored before, so the old one kept working;
+        // blank = keep the current password
+        if ($request->filled('password')) {
+            $data['password'] = Hash::make($request->password);
+        }
+
+        $user->update($data);
+
+        return redirect()->route('users.index')->with('success',
+            $request->filled('password') ? 'User and password updated successfully' : 'User updated successfully');
     }
 
     public function destroy($id)

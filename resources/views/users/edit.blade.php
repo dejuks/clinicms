@@ -79,9 +79,11 @@
                             <label class="form-label fw-semibold">New Password (optional)</label>
                             <input type="password"
                                    name="password"
-                                   class="form-control form-control-lg"
+                                   autocomplete="new-password"
+                                   class="form-control form-control-lg @error('password') is-invalid @enderror"
                                    placeholder="Leave blank to keep current password">
-                            <small class="text-muted">Only fill if you want to change password</small>
+                            <small class="text-muted">Only fill if you want to change password (at least 6 characters)</small>
+                            @error('password')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                         </div>
 
                     </div>
