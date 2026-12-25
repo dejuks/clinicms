@@ -133,6 +133,53 @@
         </li>
 
     </ul>
+
+    {{-- PHONES (and the Android app): the theme hides the menu above below 576px,
+         so this compact menu gives notifications, messages, profile and logout there. --}}
+    <div class="mobile-user-menu hdr-dd">
+        <a href="#" class="hdr-dd-toggle mob-menu-toggle" title="Menu">
+            <i class="fa fa-ellipsis-v"></i>
+            <span class="mob-menu-dot" id="mob-notif-dot" style="{{ ($bellCount + ($chatUnread ?? 0)) ? '' : 'display:none' }}"></span>
+        </a>
+        <div class="dropdown-menu dropdown-menu-right hdr-dd-menu mob-menu">
+            <div class="mob-menu-user">
+                <img class="rounded-circle" src="{{ asset('assets/img/user.jpg') }}" width="36" height="36" alt="">
+                <div>
+                    <strong>{{ auth()->user()->username }}</strong>
+                    <small>{{ ucfirst(getRoleName() ?? '') }}</small>
+                </div>
+            </div>
+            <a class="dropdown-item" href="{{ route('notifications.index') }}">
+                <i class="fa fa-bell-o"></i> Notifications
+                <span class="badge badge-pill bg-danger float-right" id="mob-notif-badge" style="{{ $bellCount ? '' : 'display:none' }}">{{ $bellCount > 99 ? '99+' : $bellCount }}</span>
+            </a>
+            @if($chatEnabled ?? false)
+                <a class="dropdown-item" href="{{ route('chat.index') }}">
+                    <i class="fa fa-comment-o"></i> Messages
+                    @if($chatUnread)<span class="badge badge-pill bg-danger float-right">{{ $chatUnread }}</span>@endif
+                </a>
+            @endif
+            <a class="dropdown-item" href="{{ route('profile') }}"><i class="fa fa-user-o"></i> My Profile</a>
+            <div class="dropdown-divider"></div>
+            <a class="dropdown-item text-danger" href="{{ route('logout') }}"><i class="fa fa-sign-out"></i> Logout</a>
+        </div>
+    </div>
+
+    <style>
+        .mobile-user-menu { z-index: 1040; padding: 0; width: 50px; }
+        .mobile-user-menu > .mob-menu-toggle { color: #fff; display: block; position: relative; text-align: center; font-size: 22px; width: 50px; height: 50px; line-height: 50px; }
+        .mob-menu-toggle i, #mobile_btn i { line-height: 50px; vertical-align: top; }
+        .mob-menu-dot { position: absolute; top: 11px; right: 14px; width: 9px; height: 9px; border-radius: 50%; background: #f62d51; border: 2px solid #fff; }
+        .mobile-user-menu .mob-menu { min-width: 230px; right: 6px; left: auto; top: 46px; line-height: 1.5; font-size: 15px; padding: 0 0 6px; overflow: hidden; border-radius: 10px; box-shadow: 0 6px 24px rgba(0,0,0,.18); }
+        .mobile-user-menu .mob-menu.show { display: block; position: absolute; }
+        .mobile-user-menu .mob-menu .dropdown-item { padding: 11px 16px; color: #333; }
+        .mobile-user-menu .mob-menu .dropdown-item.text-danger { color: #e53935 !important; }
+        .mobile-user-menu .mob-menu .dropdown-item i { width: 22px; color: #009efb; }
+        .mobile-user-menu .mob-menu .dropdown-item.text-danger i { color: #e53935; }
+        .mob-menu-user { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: #f3f9ff; border-bottom: 1px solid #e6eef5; margin-bottom: 4px; }
+        .mob-menu-user strong { display: block; color: #222; }
+        .mob-menu-user small { color: #777; }
+    </style>
 </div>
 
 <script>
@@ -238,6 +285,9 @@
                         b.textContent = d.count > 99 ? '99+' : d.count;
                         b.style.display = d.count ? '' : 'none';
                     }
+                    var mb = document.getElementById('mob-notif-badge'), md = document.getElementById('mob-notif-dot');
+                    if (mb) { mb.textContent = d.count > 99 ? '99+' : d.count; mb.style.display = d.count ? '' : 'none'; }
+                    if (md && d.count) md.style.display = '';
                     if (d.new && d.new.length && d.latest_id > lastId) {
                         playNotifSound(); // once per batch, however many arrived
                         d.new.slice().reverse().forEach(function (n) { showToast(n); });
